@@ -28,8 +28,9 @@ namespace LogSyncMod.AutoTest
         private readonly bool multiple;
         private readonly Action<List<ArenaDefChoice>> apply;
         private readonly HashSet<string> selected;
-        private string search = "", mod, category;
-        private bool selectedOnly;
+        private string search = "";
+        private static string mod, category;
+        private static bool selectedOnly;
         private bool aiCanUseOnly;
         private ArenaDefChoice focused;
         private Vector2 scroll;
@@ -122,7 +123,13 @@ namespace LogSyncMod.AutoTest
             var y = rect.height - 50;
             Widgets.Label(new Rect(0, y + 5, 270, 30), filtered.Count + " 项结果 · 已选 " + selected.Count);
             if (multiple && ArenaWorkbenchUi.Button(new Rect(260, y, 110, 30), "全选筛选结果")) { foreach (var c in filtered.Where(c => rejection?.Invoke(c) == null)) selected.Add(c.Key); dirty = true; }
-            if (ArenaWorkbenchUi.Button(new Rect(rect.width - 380, y, 130, 30), "复制所选 XML")) GUIUtility.systemCopyBuffer = new XElement("Definitions", choices.Where(x => selected.Contains(x.Key)).Select(x => x.Xml)).ToString();
+            if (ArenaWorkbenchUi.Button(new Rect(rect.width - 380, y, 130, 30), "复制所选 XML"))
+            {
+                var picked = choices.Where(x => selected.Contains(x.Key)).ToList();
+                var factionLabels = picked.Where(x => x.GroupMakerIndex.HasValue).Select(x => x.Definition.LabelCap.ToString()).Distinct();
+                var prefix = string.Join("、", factionLabels);
+                GUIUtility.systemCopyBuffer = (string.IsNullOrEmpty(prefix) ? "" : prefix + " ") + new XElement("Definitions", picked.Select(x => x.Xml));
+            }
             if (ArenaWorkbenchUi.Button(new Rect(rect.width - 240, y, 110, 30), "取消")) Close();
             if (ArenaWorkbenchUi.Button(new Rect(rect.width - 120, y, 120, 30), "应用选择", active: multiple || selected.Count > 0))
             {

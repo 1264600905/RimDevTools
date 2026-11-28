@@ -178,7 +178,7 @@ namespace LogSyncMod.AutoTest
                     }
                     finally { Destroy(pawn); }
                 }
-                var integrityError = SquadTemplates.ValidateRoster(roster, template, budget, count, costMode);
+                var integrityError = SquadTemplates.ValidateRoster(roster, template, budget, count, costMode, warning);
                 if (integrityError != null) throw new ScenarioConfigurationException(integrityError);
                 return roster;
             }
@@ -282,7 +282,7 @@ namespace LogSyncMod.AutoTest
                 }
             }
             roster.PawnKind = roster.Members[0].PawnKind; roster.ResolvedCount = roster.Members.Count; roster.UnitCombatPower = roster.ActualCombatPower / roster.ResolvedCount;
-            var error = SquadTemplates.ValidateRoster(roster, template, budget, count, costMode);
+            var error = SquadTemplates.ValidateRoster(roster, template, budget, count, costMode, warning);
             if (error != null) throw new ScenarioConfigurationException(error);
             return roster;
         }

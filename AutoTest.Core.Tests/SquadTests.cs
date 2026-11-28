@@ -60,6 +60,12 @@ internal static class SquadTests
             PawnTemplateXml = "<PawnTemplate id='p'><basePawnKind>Mercenary_Gunner</basePawnKind><Xenotype def='Yttakin'/><Apparel mode='replace'/><Equipment mode='replace'/></PawnTemplate>" };
         var roster = new ResolvedCombatRoster { Id = "r", SquadId = "raid", FactionDef = "Pirate", CostMode = "native", Mode = "count", PawnKind = "Mercenary_Gunner", ResolvedCount = 1, UnitCombatPower = 150, Members = new() { member } };
         check(SquadTemplates.ValidateRoster(roster, weighted, null, 1, "native") == null, "squad integrity accepts exact headcount with native xenotype-adjusted costs");
+        member.PawnTemplateXml = member.PawnTemplateXml.Replace("Yttakin", "Baseliner");
+        var rosterWarnings = new List<string>();
+        check(SquadTemplates.ValidateRoster(roster, weighted, null, 1, "native") != null
+            && SquadTemplates.ValidateRoster(roster, weighted, null, 1, "native", rosterWarnings.Add) == null
+            && rosterWarnings.Count == 1, "arena roster continues with a warning when generated pawn identity differs from its frozen candidate");
+        member.PawnTemplateXml = member.PawnTemplateXml.Replace("Baseliner", "Yttakin");
         check(SquadTemplates.ValidateRoster(roster, weighted, null, 2, "native") != null, "squad integrity rejects a forged member budget");
         member.Cost = 100; roster.UnitCombatPower = 100;
         check(SquadTemplates.ValidateRoster(roster, weighted, null, 1, "native") != null, "native squad costs cannot omit the xenotype factor");

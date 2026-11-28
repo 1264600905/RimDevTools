@@ -8,6 +8,75 @@ using Verse.AI.Group;
 
 namespace LogSyncMod.AutoTest
 {
+    internal static class ArenaHealthIndicators
+    {
+        private static readonly Mesh triangle = CreateMesh(true);
+        private static readonly Mesh circle = CreateMesh(false);
+        private static readonly Material[] triangleMaterials = new Material[101];
+        private static readonly Material[] circleMaterials = new Material[101];
+
+        internal static Color HealthColor(float health, bool teamA)
+        {
+            health = Mathf.Clamp01(health);
+            if (teamA) return health >= .5f
+                ? Color.Lerp(Color.yellow, Color.green, (health - .5f) * 2f)
+                : Color.Lerp(Color.red, Color.yellow, health * 2f);
+            return health >= .5f
+                ? Color.Lerp(new Color(.62f, 0f, 1f), Color.blue, (health - .5f) * 2f)
+                : Color.Lerp(Color.red, new Color(.62f, 0f, 1f), health * 2f);
+        }
+
+        internal static void Draw(Pawn pawn)
+        {
+            if (!CombatFightService.Busy || !CombatFightService.IsArena || !CombatFightService.Measuring
+                || pawn == null || !pawn.Spawned || pawn.Map != CombatFightService.Map || pawn.Dead || pawn.Destroyed
+                || CombatFightService.RosterId(pawn) == null) return;
+            var team = CombatFightService.Team(pawn.Faction);
+            if (team != "A" && team != "B") return;
+            var teamA = team == "A";
+            var health = pawn.health?.summaryHealth?.SummaryHealthPercent ?? 0f;
+            var level = Mathf.RoundToInt(Mathf.Clamp01(health) * 100f);
+            var materials = teamA ? triangleMaterials : circleMaterials;
+            var material = materials[level] ?? (materials[level] = MaterialPool.MatFrom(
+                BaseContent.WhiteTex, ShaderDatabase.Transparent, HealthColor(level / 100f, teamA)));
+            var drawPos = pawn.DrawPos;
+            drawPos.y = Altitudes.AltitudeFor((AltitudeLayer)39, 1f);
+            drawPos.z += pawn.def.size.z + .55f + (1f - health) * (teamA ? .8f : -.8f);
+            Graphics.DrawMesh(teamA ? triangle : circle, drawPos, Quaternion.identity, material, 0);
+        }
+
+        private static Mesh CreateMesh(bool isTriangle)
+        {
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            if (isTriangle)
+            {
+                vertices.AddRange(new[] { new Vector3(0, 0, .35f), new Vector3(-.28f, 0, -.22f), new Vector3(.28f, 0, -.22f) });
+                triangles.AddRange(new[] { 0, 1, 2 });
+            }
+            else
+            {
+                const int segments = 24;
+                vertices.Add(Vector3.zero);
+                for (var i = 0; i < segments; i++)
+                {
+                    var angle = i * Mathf.PI * 2f / segments;
+                    vertices.Add(new Vector3(Mathf.Cos(angle) * .25f, 0, Mathf.Sin(angle) * .25f));
+                    triangles.AddRange(new[] { 0, i + 1, (i + 1) % segments + 1 });
+                }
+            }
+            var mesh = new Mesh { vertices = vertices.ToArray(), triangles = triangles.ToArray() };
+            mesh.RecalculateNormals();
+            return mesh;
+        }
+    }
+
+    [HarmonyPatch(typeof(PawnRenderer), "RenderPawnAt")]
+    internal static class ArenaHealthIndicators_PawnRenderer_Patch
+    {
+        private static void Postfix(Pawn ___pawn) => ArenaHealthIndicators.Draw(___pawn);
+    }
+
     // Use the original immediate-assault graph and AssaultColony duty. Only
     // departures are removed; targeting, positioning and pawn jobs stay native.
     internal sealed class LordJob_GroupCombatAssault : LordJob_AssaultColony

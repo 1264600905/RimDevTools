@@ -207,7 +207,7 @@ namespace LogSyncMod.AutoTest.Scenarios
         }
         public static string ConfigurationName(ResolvedSquadMember member) => member.ConfigurationId ?? member.PawnKind + (member.Xenotype == null ? "" : "/" + member.Xenotype)
             + (member.PawnTemplateXml == null ? "" : "/" + (XElement.Parse(member.PawnTemplateXml).Element("Equipment")?.Elements().FirstOrDefault()?.Attribute("def")?.Value ?? "unarmed"));
-        public static string ValidateRoster(ResolvedCombatRoster roster, SquadTemplate template, decimal? budget, int count, string costMode)
+        public static string ValidateRoster(ResolvedCombatRoster roster, SquadTemplate template, decimal? budget, int count, string costMode, Action<string> warning = null)
         {
             if (roster == null || roster.SquadId != template.Id || roster.FactionDef != template.FactionDef || roster.CostMode != costMode
                 || roster.Mode != (budget.HasValue ? "combatPower" : "count") || roster.RequestedBudget != budget
@@ -221,7 +221,12 @@ namespace LogSyncMod.AutoTest.Scenarios
                     || member.Cost != member.BaseCombatPower * (costMode == "native" ? member.XenotypeFactor : 1)
                     || string.IsNullOrEmpty(member.PawnTemplateXml)) return "混编成员成本或初始配置无效";
                 var xml = XElement.Parse(member.PawnTemplateXml);
-                if (xml.Name != "PawnTemplate" || xml.Element("basePawnKind")?.Value != member.PawnKind || (string)xml.Element("Xenotype")?.Attribute("def") != member.Xenotype) return "冻结成员兵种/异种与生成配置不符";
+                if (xml.Name != "PawnTemplate") return "冻结成员生成配置无效";
+                if (xml.Element("basePawnKind")?.Value != member.PawnKind || (string)xml.Element("Xenotype")?.Attribute("def") != member.Xenotype)
+                {
+                    if (warning == null) return "冻结成员兵种/异种与生成配置不符";
+                    warning(roster.Id + ": 冻结成员兵种/异种与生成配置不符，继续使用实际生成配置");
+                }
                 if (template.Source == "custom" && !template.Options.Any(o => o.PawnKind == member.PawnKind)) return "混编成员超出自定义兵种池";
                 if (template.XenotypeMode != "inherit" && member.Xenotype != null && !template.Xenotypes.Any(x => x.Def == member.Xenotype)) return "混编成员超出指定异种池";
             }
