@@ -38,6 +38,15 @@ namespace LogSyncMod.AutoTest
             }
             return result;
         }
+        public static XElement SelectHumanRace(XElement original, string race, string pawnKind)
+        {
+            var result = new XElement(original);
+            result.SetElementValue("basePawnKind", pawnKind);
+            result.SetElementValue("race", race);
+            result.Element("Xenotype")?.Remove();
+            result.Element("Genes")?.Remove();
+            return result;
+        }
         public static XElement SelectNonHuman(XElement original, string pawnKind, string race, bool toolUser, bool abilities)
         {
             var result = new XElement(original); result.SetElementValue("basePawnKind", pawnKind); result.SetElementValue("race", race);

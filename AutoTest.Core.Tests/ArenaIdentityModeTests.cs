@@ -16,6 +16,11 @@ internal static class ArenaIdentityModeTests
             && !human.Element("Genes").Elements("Add").Any(e => (string)e.Attribute("def") == "OldGene"), "changing xenotype keeps custom genes and replaces previous innate genes");
         check(human.Element("Genes").Elements("Add").Where(e => new[] { "Wing", "Flight" }.Contains((string)e.Attribute("def"))).All(e => (string)e.Attribute("xenogene") == "true"), "non-inheritable xenotype innate genes enter the xenogene collection");
         check(!human.Element("Genes").Elements("Remove").Any(e => (string)e.Attribute("def") == "Wing"), "old removal rules cannot erase new innate genes");
+        var raceOnly = ArenaIdentityPolicy.SelectHumanRace(input, "Milira", "Milira_Colonist");
+        check(raceOnly.Element("race").Value == "Milira" && raceOnly.Element("basePawnKind").Value == "Milira_Colonist"
+            && raceOnly.Element("Xenotype") == null && raceOnly.Element("Genes") == null, "selecting a modded humanlike race applies a matching pawn kind and clears incompatible xenotype overrides");
+        check(raceOnly.Element("Traits") != null && raceOnly.Element("Skills") != null && input.ToString() == source,
+            "applying a humanlike race preserves unrelated pawn configuration and leaves its source draft unchanged");
         var inheritable = ArenaIdentityPolicy.SelectHuman(input, "Human", "Inherited", new[] { "Wing" }, true, new[] { "OldGene" });
         check((string)inheritable.Element("Genes").Elements("Add").Single(e => (string)e.Attribute("def") == "Wing").Attribute("xenogene") == "false", "inheritable xenotypes use endogenes");
         var nonHuman = ArenaIdentityPolicy.SelectNonHuman(input, "TrispikeKind", "Trispike", false, false);
