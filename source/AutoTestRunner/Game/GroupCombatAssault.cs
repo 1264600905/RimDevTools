@@ -51,7 +51,7 @@ namespace LogSyncMod.AutoTest
             var triangles = new List<int>();
             if (isTriangle)
             {
-                vertices.AddRange(new[] { new Vector3(0, 0, .35f), new Vector3(-.28f, 0, -.22f), new Vector3(.28f, 0, -.22f) });
+                vertices.AddRange(new[] { new Vector3(0, 0, -.35f), new Vector3(-.28f, 0, .22f), new Vector3(.28f, 0, .22f) });
                 triangles.AddRange(new[] { 0, 1, 2 });
             }
             else
