@@ -29,7 +29,7 @@ namespace LogSyncMod.AutoTest
         internal static void Draw(Pawn pawn)
         {
             if (!CombatFightService.Busy || !CombatFightService.IsArena || !CombatFightService.Measuring
-                || pawn == null || !pawn.Spawned || pawn.Map != CombatFightService.Map || pawn.Dead || pawn.Destroyed
+                || pawn == null || !pawn.Spawned || pawn.Map != CombatFightService.Map || pawn.Dead || pawn.Downed || pawn.Destroyed
                 || CombatFightService.RosterId(pawn) == null) return;
             var team = CombatFightService.Team(pawn.Faction);
             if (team != "A" && team != "B") return;
@@ -41,7 +41,7 @@ namespace LogSyncMod.AutoTest
                 BaseContent.WhiteTex, ShaderDatabase.Transparent, HealthColor(level / 100f, teamA)));
             var drawPos = pawn.DrawPos;
             drawPos.y = Altitudes.AltitudeFor((AltitudeLayer)39, 1f);
-            drawPos.z += pawn.def.size.z + .55f + (1f - health) * (teamA ? .8f : -.8f);
+            drawPos.z += pawn.def.size.z + .2f + (1f - health) * (teamA ? .8f : -.8f);
             Graphics.DrawMesh(teamA ? triangle : circle, drawPos, Quaternion.identity, material, 0);
         }
 
@@ -62,7 +62,7 @@ namespace LogSyncMod.AutoTest
                 {
                     var angle = i * Mathf.PI * 2f / segments;
                     vertices.Add(new Vector3(Mathf.Cos(angle) * .25f, 0, Mathf.Sin(angle) * .25f));
-                    triangles.AddRange(new[] { 0, i + 1, (i + 1) % segments + 1 });
+                    triangles.AddRange(new[] { 0, (i + 1) % segments + 1, i + 1 });
                 }
             }
             var mesh = new Mesh { vertices = vertices.ToArray(), triangles = triangles.ToArray() };
