@@ -12,18 +12,19 @@ namespace LogSyncMod.AutoTest
     {
         private static readonly Mesh triangle = CreateMesh(true);
         private static readonly Mesh circle = CreateMesh(false);
-        private static readonly Material[] triangleMaterials = new Material[101];
-        private static readonly Material[] circleMaterials = new Material[101];
+        private static readonly Mesh innerTriangle = CreateMesh(true, .84f);
+        private static readonly Mesh innerCircle = CreateMesh(false, .84f);
+        private static readonly Material[] healthMaterials = new Material[101];
+        private static Material outlineMaterial;
 
-        internal static Color HealthColor(float health, bool teamA)
+        internal static Color HealthColor(float health)
         {
             health = Mathf.Clamp01(health);
-            if (teamA) return health >= .5f
-                ? Color.Lerp(Color.yellow, Color.green, (health - .5f) * 2f)
-                : Color.Lerp(Color.red, Color.yellow, health * 2f);
-            return health >= .5f
-                ? Color.Lerp(new Color(.62f, 0f, 1f), Color.blue, (health - .5f) * 2f)
-                : Color.Lerp(Color.red, new Color(.62f, 0f, 1f), health * 2f);
+            if (health >= .8f) return Color.Lerp(new Color(.15f, 1f, .08f), new Color(.55f, 1f, .02f), (health - .8f) * 5f);
+            if (health >= .6f) return Color.Lerp(new Color(1f, .92f, .02f), new Color(.15f, 1f, .08f), (health - .6f) * 5f);
+            if (health >= .4f) return Color.Lerp(new Color(1f, .35f, .01f), new Color(1f, .92f, .02f), (health - .4f) * 5f);
+            if (health >= .18f) return Color.Lerp(new Color(.95f, .01f, .01f), new Color(1f, .35f, .01f), (health - .18f) / .22f);
+            return Color.Lerp(new Color(.05f, 0f, 0f), new Color(.95f, .01f, .01f), health / .18f);
         }
 
         internal static void Draw(Pawn pawn)
@@ -35,23 +36,25 @@ namespace LogSyncMod.AutoTest
             if (team != "A" && team != "B") return;
             var teamA = team == "A";
             var health = pawn.health?.summaryHealth?.SummaryHealthPercent ?? 0f;
+            if (health >= .9999f) return;
             var level = Mathf.RoundToInt(Mathf.Clamp01(health) * 100f);
-            var materials = teamA ? triangleMaterials : circleMaterials;
-            var material = materials[level] ?? (materials[level] = MaterialPool.MatFrom(
-                BaseContent.WhiteTex, ShaderDatabase.Transparent, HealthColor(level / 100f, teamA)));
+            healthMaterials[level] ??= MaterialPool.MatFrom(BaseContent.WhiteTex, ShaderDatabase.Transparent,
+                HealthColor(level / 100f));
+            outlineMaterial ??= MaterialPool.MatFrom(BaseContent.WhiteTex, ShaderDatabase.Transparent, new Color(.035f, .045f, .055f, 1f));
             var drawPos = pawn.DrawPos;
             drawPos.y = Altitudes.AltitudeFor((AltitudeLayer)39, 1f);
             drawPos.z += pawn.def.size.z + .2f + (1f - health) * (teamA ? .8f : -.8f);
-            Graphics.DrawMesh(teamA ? triangle : circle, drawPos, Quaternion.identity, material, 0);
+            Graphics.DrawMesh(teamA ? triangle : circle, drawPos, Quaternion.identity, outlineMaterial, 0);
+            Graphics.DrawMesh(teamA ? innerTriangle : innerCircle, drawPos + Vector3.up * .001f, Quaternion.identity, healthMaterials[level], 0);
         }
 
-        private static Mesh CreateMesh(bool isTriangle)
+        private static Mesh CreateMesh(bool isTriangle, float scale = 1f)
         {
             var vertices = new List<Vector3>();
             var triangles = new List<int>();
             if (isTriangle)
             {
-                vertices.AddRange(new[] { new Vector3(0, 0, -.35f), new Vector3(-.28f, 0, .22f), new Vector3(.28f, 0, .22f) });
+                vertices.AddRange(new[] { new Vector3(0, 0, -.25f) * scale, new Vector3(-.21f, 0, .17f) * scale, new Vector3(.21f, 0, .17f) * scale });
                 triangles.AddRange(new[] { 0, 1, 2 });
             }
             else
@@ -61,7 +64,7 @@ namespace LogSyncMod.AutoTest
                 for (var i = 0; i < segments; i++)
                 {
                     var angle = i * Mathf.PI * 2f / segments;
-                    vertices.Add(new Vector3(Mathf.Cos(angle) * .25f, 0, Mathf.Sin(angle) * .25f));
+                    vertices.Add(new Vector3(Mathf.Cos(angle) * .17f, 0, Mathf.Sin(angle) * .17f) * scale);
                     triangles.AddRange(new[] { 0, (i + 1) % segments + 1, i + 1 });
                 }
             }
