@@ -125,7 +125,7 @@ namespace LogSyncMod.AutoTest.Scenarios
                     }
                     if (result.Entrants.Count < 2 || result.Entrants.Count > 64 || result.Entrants.Select(e => e.Id).Distinct(StringComparer.Ordinal).Count() != result.Entrants.Count) ScenarioLoader.Fail(entrants, input.Path, "requires 2..64 distinct entrant IDs");
                     ArenaChallengeRules.Validate(result);
-                    var battle = t.Element("Battle"); Check(battle, "durationSeconds timeoutRealSeconds timeSpeed confirmationTicks aiPolicy", "", input.Path);
+                    var battle = t.Element("Battle"); Check(battle, "durationSeconds timeoutRealSeconds timeSpeed confirmationTicks aiPolicy healthIndicator", "", input.Path);
                     var matchmaking = t.Element("Matchmaking"); Check(matchmaking, "mode", "", input.Path);
                     if (result.Format != "knockout" && matchmaking != null) ScenarioLoader.Fail(matchmaking, input.Path, "Matchmaking only applies to knockout tournaments");
                     result.MatchmakingMode = ScenarioLoader.A(matchmaking, "mode", "closestCount");
@@ -138,6 +138,8 @@ namespace LogSyncMod.AutoTest.Scenarios
                     result.DurationSeconds = Number(battle, "durationSeconds", 180, 0, 86400, input.Path, true);
                     result.TimeoutRealSeconds = Integer(battle, "timeoutRealSeconds", 300, 1, 86400, input.Path);
                     result.ConfirmationTicks = Integer(battle, "confirmationTicks", 300, 0, 36000, input.Path);
+                    result.HealthIndicator = ScenarioLoader.A(battle, "healthIndicator", ArenaHealthIndicatorPolicy.Injured);
+                    if (!ArenaHealthIndicatorPolicy.IsValid(result.HealthIndicator)) ScenarioLoader.Fail(battle, input.Path, "healthIndicator must be disabled/always/injured");
                     if (!new[] { "normal", "fast", "superfast" }.Contains(ScenarioLoader.A(battle, "timeSpeed", "fast"))) ScenarioLoader.Fail(battle, input.Path, "invalid timeSpeed");
                     var scoring = t.Element("Scoring"); Check(scoring, "survivalWeight suppressionWeight exchangeWeight speedWeight timeReferenceSeconds", "", input.Path);
                     result.SurvivalWeight = (decimal)Number(scoring, "survivalWeight", 45, 0, 100, input.Path);

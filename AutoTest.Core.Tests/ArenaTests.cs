@@ -52,7 +52,7 @@ internal static class ArenaTests
         Reject(() => ResolveAndValidate(groupXml.Replace("originX='10'", "originX='95'"), 75), "resolved budget formations are revalidated against map edges before spawning");
         Reject(() => ResolveAndValidate(groupXml, 10), "resolved group budget refuses more than 200 units before spawning");
         check(Group(groupXml.Replace("combatPowerBudget='3000'", "")).Cases.Count == 1, "group count default remains one when count and budget are both absent");
-        const string xml = "<ArenaSuite schemaVersion='1' id='suite'><Tournament id='main'><testDefName>ArenaTest</testDefName><Scene type='mainMap' sizeX='100' sizeZ='100'/><Roster mode='combatPower' budget='3000'/><Entrants><Entrant id='a' pawnKind='Wolf_Timber'/><Entrant id='b' pawnKind='Mercenary_Gunner'/></Entrants></Tournament></ArenaSuite>";
+        const string xml = "<ArenaSuite schemaVersion='1' id='suite'><Tournament id='main'><testDefName>ArenaTest</testDefName><Scene type='mainMap' sizeX='100' sizeZ='100'/><Roster mode='combatPower' budget='3000'/><Entrants><Entrant id='a' pawnKind='Wolf_Timber'/><Entrant id='b' pawnKind='Mercenary_Gunner'/></Entrants><Battle durationSeconds='180'/></Tournament></ArenaSuite>";
         ArenaPlan Parse(string text) => ArenaLoader.Compile(new[] { new ScenarioInput { Path = "arena.xml", Sha256 = "h", Xml = text } }, new[] { "ArenaTest" });
         const string prep = "<ActionBindings><ActionBinding id='mod.prepare' packageId='mod.test' type='Test.Api' method='Apply'><Arguments><Argument type='Verse.Pawn' source='selected'/></Arguments><Result equals='true'/></ActionBinding></ActionBindings><Preparation><DebugAction id='prepare' actionId='mod.prepare'><Select mode='single' actor='entrant'/></DebugAction><DebugAction id='prepareAgain' actionId='mod.prepare'><Select mode='single' actor='entrant'/></DebugAction></Preparation>";
         var prepared = Parse(xml.Replace("</Tournament>", prep + "</Tournament>")).Tournaments.Single();
@@ -80,6 +80,19 @@ internal static class ArenaTests
         var plan = Parse(xml);
         check(plan.Tournaments[0].MatchmakingMode == "closestCount" && !plan.Tournaments[0].ClearCorpses && !plan.Tournaments[0].ClearDroppedItems,
             "legacy arena XML keeps count pairing and disables optional floor cleanup");
+        check(plan.Tournaments[0].HealthIndicator == ArenaHealthIndicatorPolicy.Injured
+            && !ArenaHealthIndicatorPolicy.ShouldDisplay(plan.Tournaments[0].HealthIndicator, 1f)
+            && ArenaHealthIndicatorPolicy.ShouldDisplay(plan.Tournaments[0].HealthIndicator, .99f),
+            "arena defaults to showing health indicators only for injured combatants");
+        var alwaysIndicators = Parse(xml.Replace("<Battle ", "<Battle healthIndicator='always' ")).Tournaments.Single();
+        var disabledIndicators = Parse(xml.Replace("<Battle ", "<Battle healthIndicator='disabled' ")).Tournaments.Single();
+        check(alwaysIndicators.HealthIndicator == ArenaHealthIndicatorPolicy.Always
+            && ArenaHealthIndicatorPolicy.ShouldDisplay(alwaysIndicators.HealthIndicator, 1f)
+            && disabledIndicators.HealthIndicator == ArenaHealthIndicatorPolicy.Disabled
+            && !ArenaHealthIndicatorPolicy.ShouldDisplay(disabledIndicators.HealthIndicator, .5f),
+            "arena XML supports always and disabled health indicator modes");
+        Reject(() => Parse(xml.Replace("<Battle ", "<Battle healthIndicator='sometimes' ")),
+            "arena rejects unknown health indicator modes");
         var minimalOverlay = Parse(xml.Replace("</Tournament>", "<Overlay teamInfo='minimal'/></Tournament>")).Tournaments.Single();
         var overlayBattle = XElement.Parse(ArenaLoader.CompileBattle(minimalOverlay, preparedRosters, null, 0).Xml);
         check((string)overlayBattle.Element("GroupCombat").Element("Overlay").Attribute("teamInfo") == "minimal",

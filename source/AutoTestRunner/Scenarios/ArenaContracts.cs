@@ -44,6 +44,7 @@ namespace LogSyncMod.AutoTest.Scenarios
         public int Count { get; set; } = 20;
         public int MaxReplays { get; set; } = 2;
         public int ConfirmationTicks { get; set; } = 300;
+        public string HealthIndicator { get; set; } = ArenaHealthIndicatorPolicy.Injured;
         public int TimeoutRealSeconds { get; set; } = 300;
         public double DurationSeconds { get; set; } = 180;
         public double BracketSeconds { get; set; } = 3;
@@ -57,6 +58,15 @@ namespace LogSyncMod.AutoTest.Scenarios
         public decimal SpeedWeight { get; set; } = 10;
         public decimal TimeReferenceSeconds { get; set; } = 180;
         public List<ArenaEntrant> Entrants { get; set; } = new();
+    }
+    public static class ArenaHealthIndicatorPolicy
+    {
+        public const string Disabled = "disabled";
+        public const string Always = "always";
+        public const string Injured = "injured";
+        public static bool IsValid(string value) => value == Disabled || value == Always || value == Injured;
+        public static bool ShouldDisplay(string value, float health) => value == Always
+            || value == Injured && health < .9999f;
     }
     public sealed class ArenaEntrant
     {

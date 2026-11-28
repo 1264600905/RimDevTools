@@ -5,6 +5,7 @@ using UnityEngine;
 using Verse;
 using Verse.AI;
 using Verse.AI.Group;
+using LogSyncMod.AutoTest.Scenarios;
 
 namespace LogSyncMod.AutoTest
 {
@@ -32,11 +33,11 @@ namespace LogSyncMod.AutoTest
             if (!CombatFightService.Busy || !CombatFightService.IsArena || !CombatFightService.Measuring
                 || pawn == null || !pawn.Spawned || pawn.Map != CombatFightService.Map || pawn.Dead || pawn.Downed || pawn.Destroyed
                 || CombatFightService.RosterId(pawn) == null) return;
+            var health = pawn.health?.summaryHealth?.SummaryHealthPercent ?? 0f;
+            if (!ArenaHealthIndicatorPolicy.ShouldDisplay(CombatFightService.ArenaHealthIndicator, health)) return;
             var team = CombatFightService.Team(pawn.Faction);
             if (team != "A" && team != "B") return;
             var teamA = team == "A";
-            var health = pawn.health?.summaryHealth?.SummaryHealthPercent ?? 0f;
-            if (health >= .9999f) return;
             var level = Mathf.RoundToInt(Mathf.Clamp01(health) * 100f);
             healthMaterials[level] ??= MaterialPool.MatFrom(BaseContent.WhiteTex, ShaderDatabase.Transparent,
                 HealthColor(level / 100f));

@@ -27,6 +27,7 @@ namespace LogSyncMod.AutoTest
         private static CombatTactics tactics;
         private static double arenaIntroSeconds, arenaSettlementSeconds, arenaAdvanceStartSeconds;
         internal static bool IsArena => arenaEndRule != null;
+        internal static string ArenaHealthIndicator => arenaInput?.HealthIndicator ?? ArenaHealthIndicatorPolicy.Injured;
         private static string ArtifactPrefix => IsArena ? "arena" : "groupcombat";
         internal static void BeginArenaFight(string runId, string artifacts, GroupCombatRoundInput fight, ArenaTournamentInput tournament, Action<GroupCombatRoundResult> callback)
             => BeginFight(runId, artifacts, fight, callback, tournament, null, 0);
