@@ -982,7 +982,7 @@ public static class SettingsEditor
         changed |= Set(settings, "autoTestScenarioPlan", scenarioPlan is null || mode != "auto" ? "" : Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(scenarioPlan))));
         changed |= Set(settings, "groupCombatPlan", scenarioPlan is null || mode != "groupcombat" ? "" : Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(scenarioPlan))));
         changed |= Set(settings, "arenaPlan", mode == "arena" && scenarioPlan?.Arena != null ? Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(scenarioPlan.Arena))) : "");
-        changed |= Set(settings, "autoTestProjectRoot", auto ? Path.GetFullPath(context.Root) : "");
+        changed |= Set(settings, "autoTestProjectRoot", mode is "manual" or "auto" or "groupcombat" or "arena" ? Path.GetFullPath(context.Root) : "");
         changed |= Set(settings, "autoTestOutputPath", effectiveArtifacts?.AutoTestOutputPath ?? AutoTestOutputPath(context));
         var effectiveScopes = scopes is { Count: > 0 } ? DistinctValues(scopes) : ["Standard"];
         var effectiveDefNames = defNames is { Count: > 0 } ? DistinctValues(defNames) : [];

@@ -39,5 +39,8 @@
     <Compile Include="..\source\AutoTestRunner\Scenarios\ArenaPresentation.cs" Link="Shared\ArenaPresentation.cs" />
     <Compile Include="..\source\AutoTestRunner\Scenarios\ArenaShowcase.cs" Link="Shared\ArenaShowcase.cs" />
     <Compile Include="..\source\AutoTestRunner\Scenarios\ArenaLoader.cs" Link="Shared\ArenaLoader.cs" />
+    <Compile Include="..\source\AutoTestRunner\Scenarios\CharacterLibraryContracts.cs" Link="Shared\CharacterLibraryContracts.cs" />
+    <Compile Include="..\source\AutoTestRunner\Scenarios\CharacterLibraryReferenceResolver.cs" Link="Shared\CharacterLibraryReferenceResolver.cs" />
+    <Compile Include="..\source\AutoTestRunner\Scenarios\CharacterLibraryRosterResolver.cs" Link="Shared\CharacterLibraryRosterResolver.cs" />
   </ItemGroup>
 </Project>
