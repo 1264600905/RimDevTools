@@ -18,9 +18,11 @@ namespace LogSyncMod.AutoTest
         public int Count { get; set; } = 1;
         public string PawnXml { get; set; } = "<PawnTemplate id='pawn'><basePawnKind>Colonist</basePawnKind></PawnTemplate>";
         public string CharacterLibraryId { get; set; }
+        public string CharacterLibraryGroupId { get; set; }
         public string CharacterLibraryProjectPath { get; set; }
         public XElement Read() => ArenaWorkbench.ReadXml(PawnXml);
-        public bool IsCharacterLibraryReference => !string.IsNullOrWhiteSpace(CharacterLibraryId);
+        public bool IsCharacterLibraryReference => !string.IsNullOrWhiteSpace(CharacterLibraryId) || !string.IsNullOrWhiteSpace(CharacterLibraryGroupId);
+        public bool IsCharacterLibraryGroupReference => !string.IsNullOrWhiteSpace(CharacterLibraryGroupId);
     }
 
     public sealed class ArenaWorkbenchTeam

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using LogSyncMod.AutoTest.Scenarios;
 using Verse;
@@ -18,43 +19,48 @@ namespace LogSyncMod.AutoTest
 
         internal static CharacterLibrarySelection ResolveCurrent()
         {
-            var configured = ReadConfiguredDirectory();
-            if (!string.IsNullOrWhiteSpace(configured)) return ValidateDirectory(configured);
             var project = ManualProjectBinding.Resolve();
-            return ValidateDirectory(System.IO.Path.GetDirectoryName(CharacterLibraryFile.DefaultPath(project.Root)));
+            var configured = ReadConfiguredDirectory(project.Identity);
+            var directory = string.IsNullOrWhiteSpace(configured) ? System.IO.Path.GetDirectoryName(CharacterLibraryFile.DefaultPath(project.Root)) : configured;
+            return ValidateDirectory(directory, create: false);
         }
 
-        internal static CharacterLibraryStore Open()
-        {
-            var selection = ResolveCurrent();
-            return new CharacterLibraryStore(selection.Path);
-        }
+        internal static CharacterLibraryStore Open() => new CharacterLibraryStore(ResolveCurrent().Path);
 
         internal static void SelectDirectory(string directory)
         {
-            var selection = ValidateDirectory(directory);
+            var project = ManualProjectBinding.Resolve();
+            var selection = ValidateDirectory(directory, create: false);
             var path = System.IO.Path.Combine(GenFilePaths.ConfigFolderPath, SettingsFileName);
             Directory.CreateDirectory(GenFilePaths.ConfigFolderPath);
-            File.WriteAllText(path, JsonSerializer.Serialize(new { schemaVersion = 1, directory = selection.Directory }));
+            var settings = File.Exists(path) ? JsonSerializer.Deserialize<CharacterLibrarySettings>(File.ReadAllText(path)) : new CharacterLibrarySettings();
+            settings.Projects ??= new System.Collections.Generic.List<CharacterLibraryProjectSetting>();
+            settings.Projects.RemoveAll(item => string.Equals(item.Identity, project.Identity, StringComparison.OrdinalIgnoreCase));
+            settings.Projects.Add(new CharacterLibraryProjectSetting { Identity = project.Identity, Directory = selection.Directory });
+            File.WriteAllText(path, JsonSerializer.Serialize(settings));
         }
 
-        private static CharacterLibrarySelection ValidateDirectory(string directory)
+        private static CharacterLibrarySelection ValidateDirectory(string directory, bool create)
         {
-            if (string.IsNullOrWhiteSpace(directory)) throw new InvalidDataException("角色库目录不能为空。");
+            if (string.IsNullOrWhiteSpace(directory)) throw new InvalidDataException("CHARACTER_LIBRARY_PATH_UNAVAILABLE: directory is empty");
             var full = System.IO.Path.GetFullPath(directory);
             if (File.Exists(CharacterLibraryFile.PathForDirectory(full)) && new FileInfo(CharacterLibraryFile.PathForDirectory(full)).Length > CharacterLibraryFile.MaxFileLength)
-                throw new InvalidDataException("角色库清单超过 64 MiB。");
-            Directory.CreateDirectory(full);
+                throw new InvalidDataException("CHARACTER_LIBRARY_PATH_UNAVAILABLE: library exceeds 64 MiB");
+            if (create) Directory.CreateDirectory(full);
             return new CharacterLibrarySelection { Directory = full };
         }
 
-        private static string ReadConfiguredDirectory()
+        private static string ReadConfiguredDirectory(string identity)
         {
             var path = System.IO.Path.Combine(GenFilePaths.ConfigFolderPath, SettingsFileName);
             if (!File.Exists(path)) return null;
-            using var document = JsonDocument.Parse(File.ReadAllText(path));
-            if (!document.RootElement.TryGetProperty("schemaVersion", out var version) || version.GetInt32() != 1) throw new InvalidDataException("角色库路径设置版本不受支持。");
-            return document.RootElement.TryGetProperty("directory", out var directory) ? directory.GetString() : null;
+            var settings = JsonSerializer.Deserialize<CharacterLibrarySettings>(File.ReadAllText(path));
+            return settings?.Projects?.FirstOrDefault(item => string.Equals(item.Identity, identity, StringComparison.OrdinalIgnoreCase))?.Directory;
         }
+
+        private sealed class CharacterLibrarySettings
+        { public System.Collections.Generic.List<CharacterLibraryProjectSetting> Projects { get; set; } = new(); }
+        private sealed class CharacterLibraryProjectSetting
+        { public string Identity { get; set; } public string Directory { get; set; } }
     }
 }

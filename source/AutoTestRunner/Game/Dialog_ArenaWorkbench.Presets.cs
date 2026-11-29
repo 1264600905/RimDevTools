@@ -37,9 +37,15 @@ namespace LogSyncMod.AutoTest
         private void OpenPawnAdd()
         {
             var target = Team; var presets = document.PawnPresets.Select(ArenaWorkbench.Copy).ToList();
-            Find.WindowStack.Add(new Dialog_ArenaPresetPicker("添加角色模板 · 支持多选", presets.Select(p => p.Name).ToList(), presets,
-                presets.Select(p => p.Read().Element("basePawnKind")?.Value + " · 独立角色配置").ToList(), presets.Select(p => true).ToList(), true,
-                ids => { foreach (var i in ids) ArenaWorkbenchDefinitions.ValidatePawn(presets[i].Read()); ArenaWorkbench.AddPawnPresets(target, ids.Select(i => presets[i])); notice = "已向“" + target.Name + "”添加 " + ids.Count + " 个角色组。"; Changed(); }));
+            Find.WindowStack.Add(new FloatMenu(new List<FloatMenuOption> {
+                new FloatMenuOption("从角色库选择（只读）…", () => Find.WindowStack.Add(new Dialog_CharacterLibraryPicker(selected => {
+                    foreach (var member in selected) target.Members.Add(member);
+                    notice = "已从角色库添加 " + selected.Count + " 个只读引用。"; Changed();
+                }))),
+                new FloatMenuOption("从旧角色模板添加…", () => Find.WindowStack.Add(new Dialog_ArenaPresetPicker("添加角色模板 · 支持多选", presets.Select(p => p.Name).ToList(), presets,
+                    presets.Select(p => p.Read().Element("basePawnKind")?.Value + " · 独立角色配置").ToList(), presets.Select(p => true).ToList(), true,
+                    ids => { foreach (var i in ids) ArenaWorkbenchDefinitions.ValidatePawn(presets[i].Read()); ArenaWorkbench.AddPawnPresets(target, ids.Select(i => presets[i])); notice = "已向“" + target.Name + "”添加 " + ids.Count + " 个角色组。"; Changed(); })))
+            }));
         }
         private void OpenTeamAdd()
         {

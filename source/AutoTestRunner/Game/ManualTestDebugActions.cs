@@ -30,34 +30,11 @@ namespace LogSyncMod.AutoTest
             try { Open(context); }
             catch (Exception ex) { Messages.Message("自动测试窗口打开失败：" + ex.Message, MessageTypeDefOf.RejectInput, false); }
         }
-        [DebugAction("LogSyncMod", "导出角色模板（框选）", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        [DebugAction("LogSyncMod", "导出角色", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         internal static void CaptureSelectedPawn()
         {
-            try { EnsureExportAllowed(); }
-            catch (Exception ex) { Messages.Message(ex.Message, MessageTypeDefOf.RejectInput, false); return; }
-            void Select(ManualProjectContext project)
-            {
-                var map = Find.CurrentMap;
-                Messages.Message("在地图上点击矩形的两个角，只导出框内的存活角色；右键或 Esc 取消。", MessageTypeDefOf.NeutralEvent, false);
-                DebugToolsGeneral.GenericRectTool("导出角色模板", rect =>
-                {
-                    try
-                    {
-                        if (!Prefs.DevMode || Find.CurrentMap != map) throw new InvalidOperationException("地图已切换，请重新框选角色。");
-                        var result = ExportRectangle(map, rect, project);
-                        Messages.Message("已导出 " + result.Paths.Count + " 个角色模板" + (result.Errors.Count == 0 ? "" : "，失败 " + result.Errors.Count + " 个")
-                            + "。\n位置：" + System.IO.Path.GetDirectoryName(result.Paths.FirstOrDefault() ?? TemporaryPawnData.PathFor(project.Root))
-                            + "\n可在自动测试窗口的“选择模板”中使用；当前测试角色未更换。",
-                            result.Errors.Count == 0 ? MessageTypeDefOf.TaskCompletion : MessageTypeDefOf.RejectInput, false);
-                        foreach (var error in result.Errors) Log.Warning("[LogSyncMod] Pawn template export: " + error);
-                    }
-                    catch (Exception ex) { Messages.Message("导出角色模板失败：" + ex.Message, MessageTypeDefOf.RejectInput, false); }
-                }, closeOnComplete: true);
-            }
-            ManualProjectContext context;
-            try { context = ManualProjectBinding.Resolve(); }
-            catch (Exception ex) { Find.WindowStack.Add(new Dialog_BindTestProject(Select, ex.Message)); return; }
-            Select(context);
+            try { EnsureExportAllowed(); Find.WindowStack.Add(new Dialog_CharacterLibrary(CharacterLibraryManager.Open())); }
+            catch (Exception ex) { Messages.Message("角色库管理窗口打开失败：" + ex.Message, MessageTypeDefOf.RejectInput, false); }
         }
 
         private static void EnsureExportAllowed()

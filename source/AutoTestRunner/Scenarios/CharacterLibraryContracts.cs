@@ -55,6 +55,7 @@ namespace LogSyncMod.AutoTest.Scenarios
         public List<string> RequiredMods { get; set; } = new List<string>();
         public string CapturedUtc { get; set; }
         public string CharacterEditorData { get; set; }
+        public string ObservedPawnXml { get; set; }
         public string Fingerprint { get; set; }
         public bool IsTemplate { get; set; } = true;
 
@@ -170,7 +171,8 @@ namespace LogSyncMod.AutoTest.Scenarios
                     RaceDefName = (string)element.Attribute("race"), PawnKindDefName = (string)element.Attribute("pawnKind"),
                     SourceMod = (string)element.Attribute("sourceMod"), CapturedUtc = (string)element.Attribute("capturedUtc"),
                     Fingerprint = (string)element.Attribute("fingerprint"), IsTemplate = (bool?)element.Attribute("template") ?? true,
-                    CharacterEditorData = element.Element("CharacterEditorData")?.Value
+                    CharacterEditorData = element.Element("CharacterEditorData")?.Value,
+                    ObservedPawnXml = element.Element("ObservedPawn")?.Value
                 };
                 record.RequiredMods = element.Element("RequiredMods")?.Elements("Mod").Select(mod => (string)mod.Attribute("id")).Where(id => !string.IsNullOrWhiteSpace(id)).ToList() ?? new List<string>();
                 document.Characters.Add(record);
@@ -211,7 +213,8 @@ namespace LogSyncMod.AutoTest.Scenarios
                     string.IsNullOrWhiteSpace(record.CapturedUtc) ? null : new XAttribute("capturedUtc", record.CapturedUtc),
                     new XAttribute("fingerprint", record.Fingerprint), new XAttribute("template", record.IsTemplate),
                     new XElement("RequiredMods", record.RequiredMods.Select(mod => new XElement("Mod", new XAttribute("id", mod)))),
-                    new XElement("CharacterEditorData", record.CharacterEditorData)))),
+                    new XElement("CharacterEditorData", record.CharacterEditorData),
+                    string.IsNullOrWhiteSpace(record.ObservedPawnXml) ? null : new XElement("ObservedPawn", record.ObservedPawnXml)))),
                 new XElement("Groups", document.Groups.Select(group => new XElement("Group",
                     new XAttribute("id", group.Id), new XAttribute("uuid", group.Uuid),
                     string.IsNullOrWhiteSpace(group.Name) ? null : new XAttribute("name", group.Name),

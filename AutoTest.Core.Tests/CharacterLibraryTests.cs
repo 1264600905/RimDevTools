@@ -21,6 +21,19 @@ internal static class CharacterLibraryTests
             var loaded = CharacterLibraryCodec.Read(path);
             check(loaded.Characters.Single().CharacterEditorData == "alpha" && loaded.Characters.Single().RequiredMods.SequenceEqual(new[] { "milira" }),
                 "character library XML round-trips source data and required mods");
+            loaded.Characters[0].ObservedPawnXml = "<PawnTemplate><basePawnKind>Colonist</basePawnKind></PawnTemplate>";
+            var observedRoundTrip = CharacterLibraryCodec.Read(path);
+            check(observedRoundTrip.Characters.Single().ObservedPawnXml == null, "legacy character XML without observed details remains compatible");
+            var observedPath = Path.Combine(root, "observed.xml");
+            File.WriteAllText(observedPath, CharacterLibraryCodec.Serialize(loaded));
+            check(CharacterLibraryCodec.Read(observedPath).Characters.Single().ObservedPawnXml.Contains("basePawnKind"), "captured observed Pawn details round-trip separately from Character Editor data");
+
+            var workbenchMember = new LogSyncMod.AutoTest.ArenaWorkbenchMember { Name = "library", CharacterLibraryId = first.Id, CharacterLibraryProjectPath = root };
+            var copiedMember = LogSyncMod.AutoTest.ArenaWorkbench.Copy(workbenchMember);
+            check(copiedMember.IsCharacterLibraryReference && copiedMember.CharacterLibraryId == first.Id && copiedMember.CharacterLibraryProjectPath == root,
+                "workbench preserves read-only character library references without copying editor data");
+            var groupMember = new LogSyncMod.AutoTest.ArenaWorkbenchMember { Name = "group", CharacterLibraryGroupId = "group_reference", CharacterLibraryProjectPath = root };
+            check(groupMember.IsCharacterLibraryGroupReference && groupMember.IsCharacterLibraryReference, "workbench distinguishes indivisible character group references");
 
             var group = store.AddGroup("Captured Team", new[] { first, Record("Milira_Colonist", "beta") });
             var secondGroup = store.AddGroup("Captured Team", new[] { first, Record("Milira_Colonist", "beta") });
@@ -65,6 +78,7 @@ internal static class CharacterLibraryTests
             if (Directory.Exists(root)) Directory.Delete(root, true);
         }
     }
+
 
     private static CharacterLibraryRecord Record(string defName, string data)
     {

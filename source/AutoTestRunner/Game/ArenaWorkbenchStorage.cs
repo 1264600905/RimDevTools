@@ -36,7 +36,7 @@ namespace LogSyncMod.AutoTest
         {
             if (member == null || member.Count < 1 || member.Count > 200 || string.IsNullOrWhiteSpace(member.Name)) throw new InvalidDataException("角色组配置不完整。");
             if (!string.IsNullOrWhiteSpace(member.CharacterLibraryId) && member.CharacterLibraryId.IndexOfAny(new[] { '<', '>', '"', '\'' }) >= 0) throw new InvalidDataException("角色库引用 ID 无效。");
-            TemporaryPawnData.Create(member.Read(), "workbench.load", Array.Empty<string>(), Array.Empty<string>());
+            if (!member.IsCharacterLibraryReference) TemporaryPawnData.Create(member.Read(), "workbench.load", Array.Empty<string>(), Array.Empty<string>());
         }
         internal static void Save(ArenaWorkbenchDocument document, bool rejectEmpty = true)
         {
