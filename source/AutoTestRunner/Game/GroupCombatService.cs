@@ -34,6 +34,7 @@ namespace LogSyncMod.AutoTest
                 || AutoTestBootstrap.GetRuntimeStatus().State is "running" or "queued" || global::LogSyncMod.LogSyncMod.settings is { testSessionActive: true })
                 throw new InvalidOperationException("已有测试会话正在运行。");
             if (Find.CurrentMap == null || LongEventHandler.AnyEventNowOrWaiting) throw new InvalidOperationException("请等待地图加载完成。");
+            ArenaService.ResetCombatUi();
             var compiled = ScenarioLoader.Compile(plan.Inputs, true); ScenarioLoader.SelectRules(compiled, plan.SelectedTestDefNames);
             outputPath = manualArtifacts.Ensure(project.Root).AutoTestOutputPath; Directory.CreateDirectory(outputPath);
             originalSpeed = Find.TickManager.CurTimeSpeed;
@@ -56,6 +57,7 @@ namespace LogSyncMod.AutoTest
                 {
                     if (settings is not { testSessionActive: true, testSessionKind: "groupcombat" } || settings.autoTestRunId == consumedRunId || Current.ProgramState != ProgramState.Playing || LongEventHandler.AnyEventNowOrWaiting || Find.CurrentMap == null || CombatFightService.Busy || GroupCombatDamageCapture.ProbeActive) return;
                     consumedRunId = settings.autoTestRunId; outputPath = settings.autoTestOutputPath;
+                    ArenaService.ResetCombatUi();
                     manualSession = false;
                     report = new GroupCombatRunReport { RunId = consumedRunId, StartedAtUtc = DateTime.UtcNow.ToString("O"), GameVersion = VersionControl.CurrentVersionStringWithRev, LoadedMods = LoadedModManager.RunningMods.Select(m => m.PackageIdPlayerFacing + "@" + m.ModMetaData?.ModVersion).ToList() };
                     logGuard = global::LogSyncMod.TestLogWindowGuard.RegisterExternalSession(); waiting = false;

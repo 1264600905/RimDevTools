@@ -14,6 +14,12 @@ namespace LogSyncMod.AutoTest
     // Owns tournament progression. CombatFightService exclusively owns native battle state.
     internal static class ArenaService
     {
+        internal static void ResetCombatUi()
+        {
+            try { Find.WindowStack?.TryRemoveAssignableFromType(typeof(Dialog_InfoCard), false); } catch { }
+            try { Find.WindowStack?.TryRemoveAssignableFromType(typeof(Dialog_BillConfig), false); } catch { }
+            try { Find.Selector?.ClearSelection(); } catch { }
+        }
         private static string consumedRunId, outputPath;
         private static ArenaRunReport report;
         private static ArenaTournamentResult tournament;
@@ -35,6 +41,7 @@ namespace LogSyncMod.AutoTest
                 || global::LogSyncMod.LogSyncMod.settings is { testSessionActive: true })
                 throw new InvalidOperationException("已有测试会话正在运行，请先结束。");
             if (Find.CurrentMap == null || LongEventHandler.AnyEventNowOrWaiting) throw new InvalidOperationException("请在地图加载完成后开始赛事。");
+            ResetCombatUi();
             // Recompile the submitted input before allocating a session or touching game state.
             var frozen = ArenaLoader.FreezeSeeds(ArenaLoader.Compile(plan.Inputs, plan.SelectedTestDefNames, plan.ResolvedSeeds));
             outputPath = manualArtifacts.Ensure(project.Root).AutoTestOutputPath;
@@ -128,6 +135,7 @@ namespace LogSyncMod.AutoTest
                 {
                     if (settings is not { testSessionActive: true, testSessionKind: "arena" } || consumedRunId == settings.autoTestRunId || Current.ProgramState != ProgramState.Playing || LongEventHandler.AnyEventNowOrWaiting || Find.CurrentMap == null || CombatFightService.Busy || GroupCombatDamageCapture.ProbeActive) return;
                     consumedRunId = settings.autoTestRunId; outputPath = settings.autoTestOutputPath;
+                    ResetCombatUi();
                     manualSession = false;
                     report = new ArenaRunReport { RunId = consumedRunId, StartedAtUtc = DateTime.UtcNow.ToString("O"), GameVersion = VersionControl.CurrentVersionStringWithRev, LoadedMods = LoadedModManager.RunningMods.Select(m => m.PackageIdPlayerFacing + "@" + m.ModMetaData?.ModVersion).ToList() };
                     logGuard = global::LogSyncMod.TestLogWindowGuard.RegisterExternalSession(); cancel = false; waiting = false; match = null; tournament = null; postBattleMatch = null; showcaseActive = false; rulesActive = false; preBattle = null;
@@ -340,7 +348,7 @@ namespace LogSyncMod.AutoTest
                 {
                     if (entrant.CharacterLibraryMembers != null && entrant.CharacterLibraryMembers.Count > 0)
                     {
-                        roster = new ResolvedCombatRoster { Id = entrant.Id, Mode = "count", RequestedBudget = null, CostMode = costMode, DisplayName = entrant.Name ?? entrant.Id };
+                        roster = new ResolvedCombatRoster { Id = entrant.Id, Mode = "count", RequestedBudget = null, CostMode = costMode };
                         var members = entrant.CharacterLibraryMembers;
                         if (members.Count == 1 && members[0].GroupId == null) members = CharacterLibraryRosterResolver.RepeatTemplate(members[0], entrant.Count ?? input.Count);
                         CharacterLibraryRosterResolver.ApplyToRoster(roster, members);

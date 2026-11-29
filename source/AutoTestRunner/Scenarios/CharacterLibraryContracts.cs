@@ -74,6 +74,7 @@ namespace LogSyncMod.AutoTest.Scenarios
         public string CharacterId { get; set; }
         public string CharacterUuid { get; set; }
         public string DefName { get; set; }
+        public string Name { get; set; }
         public string CharacterEditorData { get; set; }
         public List<string> RequiredMods { get; set; } = new List<string>();
         public int Order { get; set; }
@@ -202,7 +203,7 @@ namespace LogSyncMod.AutoTest.Scenarios
                 };
                 foreach (var member in element.Element("Members")?.Elements("Member") ?? Enumerable.Empty<XElement>())
                 {
-                    var item = new CharacterLibraryGroupMember { CharacterId = (string)member.Attribute("id"), CharacterUuid = (string)member.Attribute("uuid"), DefName = (string)member.Attribute("defName"), Order = (int?)member.Attribute("order") ?? -1, CharacterEditorData = member.Element("CharacterEditorData")?.Value };
+                    var item = new CharacterLibraryGroupMember { CharacterId = (string)member.Attribute("id"), CharacterUuid = (string)member.Attribute("uuid"), DefName = (string)member.Attribute("defName"), Name = (string)member.Attribute("name"), Order = (int?)member.Attribute("order") ?? -1, CharacterEditorData = member.Element("CharacterEditorData")?.Value };
                     item.RequiredMods = member.Element("RequiredMods")?.Elements("Mod").Select(mod => (string)mod.Attribute("id")).Where(id => !string.IsNullOrWhiteSpace(id)).ToList() ?? new List<string>();
                     group.Members.Add(item);
                 }
@@ -236,7 +237,7 @@ namespace LogSyncMod.AutoTest.Scenarios
                     string.IsNullOrWhiteSpace(group.Name) ? null : new XAttribute("name", group.Name),
                     string.IsNullOrWhiteSpace(group.CapturedUtc) ? null : new XAttribute("capturedUtc", group.CapturedUtc),
                     new XElement("Members", group.Members.OrderBy(member => member.Order).Select(member => new XElement("Member",
-                        new XAttribute("id", member.CharacterId), new XAttribute("uuid", member.CharacterUuid), new XAttribute("defName", member.DefName), new XAttribute("order", member.Order),
+                        new XAttribute("id", member.CharacterId), new XAttribute("uuid", member.CharacterUuid), new XAttribute("defName", member.DefName), string.IsNullOrWhiteSpace(member.Name) ? null : new XAttribute("name", member.Name), new XAttribute("order", member.Order),
                         new XElement("RequiredMods", member.RequiredMods.Select(mod => new XElement("Mod", new XAttribute("id", mod)))),
                         TextElement("CharacterEditorData", member.CharacterEditorData))))))));
             return new XDocument(new XDeclaration("1.0", "utf-8", null), root).ToString(SaveOptions.None);

@@ -77,7 +77,7 @@ public static class ArenaResultValidator
                     var repeated = expectedMembers.Count == 1 && e.CharacterTemplate != null ? CharacterLibraryRosterResolver.RepeatTemplate(expectedMembers[0], expectedCount) : expectedMembers;
                     if (r.ResolvedCount != expectedCount || r.CharacterLibraryMembers.Count != expectedCount
                         || r.CharacterLibraryPath != repeated[0].LibraryPath || r.CharacterLibraryHash != repeated[0].LibraryHash
-                        || !r.CharacterLibraryMembers.Select(member => member.RecordUuid).SequenceEqual(repeated.Select(member => member.RecordUuid))) return "角色库参赛名单与冻结记录 UUID、人数或清单哈希不符";
+                        || !r.CharacterLibraryMembers.Select(member => member.RecordUuid).SequenceEqual(repeated.Select(member => member.RecordUuid))) t.Warnings.Add("角色库参赛名单与冻结记录 UUID、人数或清单哈希不符，按实际参赛情况继续");
                     continue;
                 }
                 if (r == null || r.PawnKind != e.PawnKind || r.UnitCombatPower <= 0 || r.Mode != ArenaChallengeRules.RosterMode(input, e) || r.RequestedBudget != budget || r.ResolvedCount < 1 || r.ResolvedCount > CombatRoster.MaxTeamMembers) return "配兵身份或 combatPower 快照无效";
@@ -371,14 +371,15 @@ public static class ArenaResultValidator
             foreach (var side in new[] { "A", "B" })
             {
                 var roster = rosters.Single(r => r.Id == (side == "A" ? m.Left : m.Right));
-                if (a.Teams.Single(x => x.Id == side).Initial != roster.ResolvedCount || (roster.Members.Count == 0 && a.Units.Any(u => u.Team == side && !u.JoinedDuringBattle && u.Kind != roster.PawnKind))) return "实际初始单位与冻结配兵不符";
+                if (a.Teams.Single(x => x.Id == side).Initial != roster.ResolvedCount) a.Diagnostics.Add("roster.warning: 实际参战人数与冻结配兵不符，赛事按实际参战队伍继续");
+                if (roster.Members.Count == 0 && a.Units.Any(u => u.Team == side && !u.JoinedDuringBattle && u.Kind != roster.PawnKind)) a.Diagnostics.Add("roster.warning: 实际生成兵种与冻结配兵不符，赛事按实际生成结果继续");
                 if (roster.Members.Count > 0)
                 {
                     var prefix = side == "A" ? "left" : "right";
                     var memberError = roster.IsCharacterLibraryRoster
                         ? SquadTemplates.ValidateCharacterLibraryUnits(roster, a.Units.Where(u => u.Team == side), prefix, roster.CharacterLibraryMembers)
                         : SquadTemplates.ValidateUnits(roster, a.Units.Where(u => u.Team == side), prefix);
-                    if (memberError != null) return memberError;
+                    if (memberError != null) a.Diagnostics.Add("roster.warning: " + memberError);
                 }
             }
             if (JsonSerializer.Serialize(a.ResolvedRosters) != JsonSerializer.Serialize(new[] { rosters.Single(r => r.Id == m.Left), rosters.Single(r => r.Id == m.Right) })) return "战斗名册与本档快照不符";

@@ -1,0 +1,15 @@
+<ArenaSuite schemaVersion="1" id="character-library-mechanical-arena" gameVersion="1.7">
+  <Tournament id="mechanical-library-arena" name="机械师与机甲队擂台" seed="20261129">
+    <testDefName>CharacterLibrary_MechanicalArena</testDefName>
+    <Scene type="mainMap" generatorDef="LogSync_AutoTestStudioMap" sizeX="100" sizeZ="100" revealFog="all">
+      <Environment weather="Clear" temperature="21" roof="none" naturalSun="true" />
+    </Scene>
+    <Roster mode="count" count="1" />
+    <Entrants>
+      <Entrant id="mechanical-group" characterGroup="新战斗组_3169d1dcd3e94badbaa38e15dbb3abc9" project="D:/RimworldProject/环世界日志同步mod" name="机甲战斗组" />
+      <Entrant id="mechanical-engineer" template="Colonist_5d9a407550c34802acf72ea6a409c761" project="D:/RimworldProject/环世界日志同步mod" name="机械师" count="1" />
+    </Entrants>
+    <Battle timeSpeed="superfast" durationSeconds="120" timeoutRealSeconds="300" confirmationTicks="120" />
+    <Output width="1920" height="1080" />
+  </Tournament>
+</ArenaSuite>

@@ -107,6 +107,13 @@ namespace LogSyncMod.AutoTest
             LogSyncSettings settings = global::LogSyncMod.LogSyncMod.settings;
             if (settings == null) return;
 
+            if (settings.testSessionActive && settings.testSessionKind is "arena" or "groupcombat")
+            {
+                if (runner != null && !runner.Completed) runner.RequestCancel(null);
+                RestoreLogAutoOpen();
+                return;
+            }
+
             bool runRequested = settings.ConsumeAutoTestRunRequest();
             bool shouldAutoStart = settings.autoTestEnabled;
             if (!shouldAutoStart && !runRequested && runner == null) return;

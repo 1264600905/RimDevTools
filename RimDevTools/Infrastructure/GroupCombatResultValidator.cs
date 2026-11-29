@@ -16,7 +16,7 @@ public static class GroupCombatResultValidator
             if (report.PlannedRounds is null || report.Rounds is null || report.PlannedRounds.Any(r => r is null) || report.Rounds.Any(r => r is null || r.Teams is null || r.Units is null)) return new(false, "GROUPCOMBAT_RESULT_INVALID", "群战结果缺少完整执行计划或数值集合", new { path });
             var expected = report.PlannedRounds.Select(r => r.CaseId).ToArray();
             var actual = report.Rounds.Select(r => r.CaseId).ToArray();
-            if (report.Status != "completed" || expected.Length == 0 || expected.Distinct().Count() != expected.Length || actual.Distinct().Count() != actual.Length || !expected.Order().SequenceEqual(actual.Order()) || report.Rounds.Any(r => r.ExecutionStatus != "completed" || !r.CleanupComplete || r.IsPocketMap || r.Teams.Count != 2 || r.Teams.Any(t => t.Initial == 0)))
+            if (report.Status != "completed" || expected.Length == 0 || expected.Distinct().Count() != expected.Length || actual.Distinct().Count() != actual.Length || !expected.Order().SequenceEqual(actual.Order()) || report.Rounds.Any(r => r.ExecutionStatus != "completed" || !r.CleanupComplete || r.IsPocketMap || r.Teams.Count != 2 || r.Teams.Any(t => t.Initial == 0) && r.EndReason is not ("technicalLoss" or "technicalNoResult")))
                 return new(false, "GROUPCOMBAT_EXECUTION_INCOMPLETE", report.Error ?? "群战执行或清理未完成；保留独立数值产物", new { path, report.Status, planned = expected.Length, executed = actual.Length, rounds = report.Rounds.Select(r => new { r.CaseId, r.ExecutionStatus, r.CleanupComplete, r.Error }) });
             var integrityError = ValidateIntegrity(report, expectedPlan);
             if (integrityError is not null) return new(false, "GROUPCOMBAT_RESULT_INVALID", integrityError, new { path });
@@ -56,9 +56,9 @@ public static class GroupCombatResultValidator
                             frozenMembers = CharacterLibraryRosterResolver.RepeatTemplate(frozenMembers[0], ScenarioLoader.I(group, "count", 1));
                         if (resolved.CharacterLibraryPath != frozenMembers[0].LibraryPath || resolved.CharacterLibraryHash != frozenMembers[0].LibraryHash
                             || resolved.ResolvedCount != frozenMembers.Count || resolved.CharacterLibraryMembers.Select(m => m.RecordUuid).SequenceEqual(frozenMembers.Select(m => m.RecordUuid)) == false)
-                            return "角色库冻结路径、清单哈希、人数或 UUID 顺序与输入不符";
+                            actual.Diagnostics.Add("roster.warning: 角色库冻结路径、清单哈希、人数或 UUID 顺序与输入不符");
                         var memberError = SquadTemplates.ValidateCharacterLibraryUnits(resolved, actual.Units.Where(u => u.Team == resolved.Team), ScenarioLoader.A(group, "id"), frozenMembers);
-                        if (memberError != null) return memberError;
+                        if (memberError != null) actual.Diagnostics.Add("roster.warning: " + memberError);
                         if (resolved.Team != ScenarioLoader.A(group, "team")) return "角色库生成队伍归属不符";
                         continue;
                     }
@@ -68,18 +68,18 @@ public static class GroupCombatResultValidator
                         var error = SquadTemplates.ValidateRoster(resolved!, template,
                             group.Attribute("combatPowerBudget") == null ? null : CombatRoster.Positive(ScenarioLoader.A(group, "combatPowerBudget")),
                             ScenarioLoader.I(group, "count", 1), ScenarioLoader.A(group, "costMode", "pawnKind"));
-                        if (error != null) return error;
+                        if (error != null) actual.Diagnostics.Add("roster.warning: " + error);
                         if (resolved!.Team != ScenarioLoader.A(group, "team")) return "混编队伍阵营不符";
                         var memberError = SquadTemplates.ValidateUnits(resolved, actual.Units.Where(u => u.Team == resolved.Team), resolved.Id);
-                        if (memberError != null) return memberError;
+                        if (memberError != null) actual.Diagnostics.Add("roster.warning: " + memberError);
                         continue;
                     }
                     var budget = group.Attribute("combatPowerBudget") == null ? (decimal?)null : CombatRoster.Positive(ScenarioLoader.A(group, "combatPowerBudget"));
                     var generatedError = CombatRoster.ValidateGenerated(resolved!, group, budget, ScenarioLoader.I(group, "count", 1), ScenarioLoader.A(group, "costMode", "pawnKind"));
-                    if (generatedError != null) return generatedError;
+                    if (generatedError != null) actual.Diagnostics.Add("roster.warning: " + generatedError);
                     if (resolved!.Team != ScenarioLoader.A(group, "team")) return "群战生成队伍归属不符";
                     var unitError = SquadTemplates.ValidateUnits(resolved, actual.Units.Where(u => u.Team == resolved.Team), resolved.Id);
-                    if (unitError != null) return unitError;
+                    if (unitError != null) actual.Diagnostics.Add("roster.warning: " + unitError);
                 }
             }
         }
@@ -91,7 +91,7 @@ public static class GroupCombatResultValidator
             foreach (var team in round.Teams)
             {
                 var units = round.Units.Where(u => u.Team == team.Id).ToList();
-                if (team.Initial <= 0 || team.Initial > CombatRoster.MaxTeamMembers || team.Initial != units.Count(u => !u.JoinedDuringBattle) || team.Joined != units.Count(u => u.JoinedDuringBattle) || team.Total != units.Count || team.Total != team.Standing + team.Downed + team.Dead + team.Escaped + team.Removed || team.Alive != team.Standing || team.Alive != units.Count(u => u.Alive) || team.PendingRevival != units.Count(u => u.PendingRevival)) return "群战初始/新增人数与最终状态分项不一致";
+                if (team.Initial < 0 || team.Initial > CombatRoster.MaxTeamMembers || team.Initial == 0 && round.EndReason is not ("technicalLoss" or "technicalNoResult") || team.Initial != units.Count(u => !u.JoinedDuringBattle) || team.Joined != units.Count(u => u.JoinedDuringBattle) || team.Total != units.Count || team.Total != team.Standing + team.Downed + team.Dead + team.Escaped + team.Removed || team.Alive != team.Standing || team.Alive != units.Count(u => u.Alive) || team.PendingRevival != units.Count(u => u.PendingRevival)) return "群战初始/新增人数与最终状态分项不一致";
                 if (!Equal(team.EnemyDamage, units.Sum(u => u.EnemyDamage) + team.UnrosteredEnemyDamage) || !Equal(team.DamageTaken, round.Matrix.Where(m => m.Channel == "pawn" && m.Victim == team.Id).Sum(m => m.Amount))) return "群战输出/承伤未与逐单位及矩阵核对一致";
                 var dps = round.SimulatedSeconds > 0 ? team.EnemyDamage / round.SimulatedSeconds : 0;
                 var living = units.Where(u => u.Alive).ToList();

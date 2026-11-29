@@ -31,8 +31,10 @@ namespace LogSyncMod.AutoTest.Scenarios
         public string CharacterLibraryHash { get; set; }
         public string CharacterRecordId { get; set; }
         public string CharacterRecordUuid { get; set; }
+        public string CharacterName { get; set; }
         public string CharacterGroupId { get; set; }
         public string CharacterGroupUuid { get; set; }
+        public string CharacterGroupName { get; set; }
         public int CharacterGroupOrder { get; set; }
         public string CharacterEditorDataHash { get; set; }
         public List<string> CharacterRequiredMods { get; set; } = new();

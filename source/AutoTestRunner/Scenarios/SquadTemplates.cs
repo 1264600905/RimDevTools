@@ -58,8 +58,10 @@ namespace LogSyncMod.AutoTest.Scenarios
         public string CharacterLibraryHash { get; set; }
         public string CharacterRecordId { get; set; }
         public string CharacterRecordUuid { get; set; }
+        public string CharacterName { get; set; }
         public string CharacterGroupId { get; set; }
         public string CharacterGroupUuid { get; set; }
+        public string CharacterGroupName { get; set; }
         public int CharacterGroupOrder { get; set; }
         public string CharacterEditorData { get; set; }
         public string CharacterEditorDataHash { get; set; }
@@ -217,7 +219,7 @@ namespace LogSyncMod.AutoTest.Scenarios
             using var sha = SHA256.Create();
             return identity + ":" + Convert.ToHexString(sha.ComputeHash(Encoding.UTF8.GetBytes(loadout.ToString(SaveOptions.DisableFormatting))));
         }
-        public static string ConfigurationName(ResolvedSquadMember member) => member.ConfigurationId ?? member.PawnKind + (member.Xenotype == null ? "" : "/" + member.Xenotype)
+        public static string ConfigurationName(ResolvedSquadMember member) => member.CharacterName ?? member.ConfigurationId ?? member.PawnKind + (member.Xenotype == null ? "" : "/" + member.Xenotype)
             + (member.PawnTemplateXml == null ? "" : "/" + (XElement.Parse(member.PawnTemplateXml).Element("Equipment")?.Elements().FirstOrDefault()?.Attribute("def")?.Value ?? "unarmed"));
         public static string ValidateRoster(ResolvedCombatRoster roster, SquadTemplate template, decimal? budget, int count, string costMode, Action<string> warning = null)
         {

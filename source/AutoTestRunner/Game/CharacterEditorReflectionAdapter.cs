@@ -81,6 +81,7 @@ namespace LogSyncMod.AutoTest
                 spawnPawn.Invoke(null, new object[] { pawn, preset, cell });
                 if (!pawn.Spawned || pawn.Map != map) throw new InvalidOperationException("CHARACTER_EDITOR_SPAWN_FAILED: pawn was not spawned on target map");
                 PrepareGraphics(pawn);
+                Verse.Find.Selector?.ClearSelection();
                 return pawn;
             }
         }

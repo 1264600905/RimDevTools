@@ -14,7 +14,6 @@ namespace LogSyncMod.AutoTest
         private readonly Map original;
         private readonly Vector3 cameraPosition;
         private readonly float cameraSize;
-        private readonly List<Thing> selection;
         private readonly WorldRenderMode originalWorldMode;
         internal Map Map;
         internal MapParent Parent;
@@ -25,7 +24,6 @@ namespace LogSyncMod.AutoTest
         {
             original = source; cameraPosition = Find.CameraDriver.GetComponent<Camera>().transform.position; cameraSize = Find.CameraDriver.RootSize;
             originalWorldMode = Find.World.renderer.wantedMode;
-            selection = Find.Selector.SelectedObjectsListForReading.OfType<Thing>().ToList();
             try
             {
                 var candidates = new List<PlanetTile>();
@@ -58,7 +56,7 @@ namespace LogSyncMod.AutoTest
             if (original != null && Find.Maps.Contains(original))
             {
                 Current.Game.CurrentMap = original; Find.World.renderer.wantedMode = originalWorldMode;
-                Find.Selector.ClearSelection(); foreach (var thing in selection.Where(t => !t.Destroyed && t.Spawned && t.Map == original)) Find.Selector.Select(thing, false, false);
+                Find.Selector.ClearSelection();
                 Find.CameraDriver.SetRootPosAndSize(cameraPosition, cameraSize);
             }
             else if (Map != null && Current.Game.CurrentMap == Map) { Current.Game.CurrentMap = Find.Maps.FirstOrDefault(m => m != Map); Find.World.renderer.wantedMode = WorldRenderMode.Planet; }

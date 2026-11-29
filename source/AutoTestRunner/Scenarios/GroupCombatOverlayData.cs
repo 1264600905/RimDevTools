@@ -91,9 +91,9 @@ namespace LogSyncMod.AutoTest.Scenarios
         {
             var first = group.First();
             var count = group.Count();
-            return new Group { Representative = first, Label = (first.KindLabel ?? first.Kind) + " ×" + count, Count = count };
+            return new Group { Representative = first, Label = group.Key + " ×" + count, Count = count };
         }
-        private static string DisplayType(GroupCombatUnit unit) => GroupCombatPresentation.UnitTypeName(unit.KindLabel, unit.Kind ?? unit.Id);
+        private static string DisplayType(GroupCombatUnit unit) => unit.CharacterName ?? GroupCombatPresentation.UnitTypeName(unit.KindLabel, unit.Kind ?? unit.Id);
 
         private static Rank[] Rankings(List<GroupCombatUnit> members, Func<GroupCombatUnit, double> metric)
         {

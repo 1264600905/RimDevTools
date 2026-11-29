@@ -149,7 +149,7 @@ namespace LogSyncMod.AutoTest
                         {
                             var member = roster.Members.GroupBy(SquadTemplates.ConfigurationKey, StringComparer.Ordinal).ElementAt(typeIndex).First();
                             profile.ConfigurationKey = SquadTemplates.ConfigurationKey(member);
-                            profile.DisplayName = SquadTemplates.ConfigurationName(member);
+                            profile.DisplayName = member.CharacterName ?? SquadTemplates.ConfigurationName(member);
                             profile.CombatPower = (double)member.Cost;
                         }
                         profiles.Add(profile);

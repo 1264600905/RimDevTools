@@ -51,7 +51,7 @@ namespace LogSyncMod.AutoTest.Scenarios
                 CapturedUtc = DateTime.UtcNow.ToString("O"),
                 Members = records.Select((record, index) => new CharacterLibraryGroupMember
                 {
-                    CharacterId = record.Id, CharacterUuid = record.Uuid, DefName = record.DefName,
+                    CharacterId = record.Id, CharacterUuid = record.Uuid, DefName = record.DefName, Name = record.Name ?? record.Id,
                     CharacterEditorData = record.CharacterEditorData, RequiredMods = new List<string>(record.RequiredMods), Order = index
                 }).ToList()
             };

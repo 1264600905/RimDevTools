@@ -118,7 +118,17 @@ namespace LogSyncMod.AutoTest
             {
                 var offset = actor.Name == "PawnGroup" ? PawnGroupFormation.Offset(actor, n, currentDefinition.CaseType == "GroupCombat") : (x: 0, z: 0);
                 var cell = new IntVec3(I(actor, "x", I(actor, "originX", 20)) + offset.x, 0, I(actor, "z", I(actor, "originZ", 20)) + offset.z);
-                if (!cell.InBounds(Map) || !cell.Standable(Map)) throw new ScenarioConfigurationException("Actor cell unavailable: " + id + " " + cell);
+                if (!cell.InBounds(Map) || !cell.Standable(Map))
+                {
+                    if (actor.Name == "Pawn" || actor.Name == "PawnGroup")
+                    {
+                        var reason = id + "[" + n + "]: combat cell unavailable " + cell;
+                        SkippedMembers.Add(reason);
+                        trace("combat.warning.member_skipped", reason);
+                        continue;
+                    }
+                    throw new ScenarioConfigurationException("Actor cell unavailable: " + id + " " + cell);
+                }
                 Thing thing;
                 if ((actor.Name == "PawnGroup" || actor.Name == "Pawn") && squadRosters.TryGetValue(id, out var squad))
                 {
@@ -127,14 +137,24 @@ namespace LogSyncMod.AutoTest
                         thing = GenerateSquadPawn(squad.Members[n], teams[A(actor, "team")], Map, cell, Map.Tile, continueArena, trace);
                         owned.Add(thing);
                     }
-                    catch (Exception ex) when (continueArena)
+                    catch (Exception ex)
                     {
                         SkippedMembers.Add(id + "[" + n + "]: " + ex.Message);
-                        trace("arena.warning.member_skipped", id + "[" + n + "]: " + ex.Message);
+                        trace("combat.warning.member_skipped", id + "[" + n + "]: " + ex.Message);
                         continue;
                     }
                 }
-                else if (actor.Name == "Pawn" || actor.Name == "PawnGroup" || actor.Name == "Corpse") thing = GeneratePawn(actor);
+                else if (actor.Name == "Pawn" || actor.Name == "PawnGroup" || actor.Name == "Corpse")
+                {
+                    try { thing = GeneratePawn(actor); }
+                    catch (Exception ex) when (currentDefinition?.CaseType == "GroupCombat")
+                    {
+                        var reason = id + "[" + n + "]: " + ex.Message;
+                        SkippedMembers.Add(reason);
+                        trace("combat.warning.member_skipped", reason);
+                        continue;
+                    }
+                }
                 else
                 {
                     thing = MakeThing(A(actor, "def"), A(actor, "stuff"));

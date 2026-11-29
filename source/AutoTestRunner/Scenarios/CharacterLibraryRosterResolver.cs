@@ -14,8 +14,10 @@ namespace LogSyncMod.AutoTest.Scenarios
         public string LibraryHash { get; set; }
         public string RecordId { get; set; }
         public string RecordUuid { get; set; }
+        public string Name { get; set; }
         public string GroupId { get; set; }
         public string GroupUuid { get; set; }
+        public string GroupName { get; set; }
         public int Order { get; set; }
         public string DefName { get; set; }
         public string RaceDefName { get; set; }
@@ -39,7 +41,8 @@ namespace LogSyncMod.AutoTest.Scenarios
             roster.CharacterLibraryMembers = frozen;
             roster.ResolvedCount = frozen.Count;
             roster.PawnKind = frozen[0].PawnKindDefName ?? frozen[0].DefName;
-            roster.DisplayName ??= frozen[0].RecordId;
+            var repeatedTemplate = frozen.All(member => member.RecordUuid == frozen[0].RecordUuid && member.GroupId == null);
+            roster.DisplayName = frozen[0].GroupName ?? (frozen.Count == 1 || repeatedTemplate ? frozen[0].Name : null) ?? frozen[0].RecordId;
             roster.Members = frozen.Select((member, index) => new ResolvedSquadMember
             {
                 PawnKind = member.PawnKindDefName ?? member.DefName,
@@ -47,8 +50,10 @@ namespace LogSyncMod.AutoTest.Scenarios
                 CharacterLibraryHash = member.LibraryHash,
                 CharacterRecordId = member.RecordId,
                 CharacterRecordUuid = member.RecordUuid,
+                CharacterName = member.Name ?? member.RecordId,
                 CharacterGroupId = member.GroupId,
                 CharacterGroupUuid = member.GroupUuid,
+                CharacterGroupName = member.GroupName,
                 CharacterGroupOrder = member.Order,
                 CharacterEditorData = member.CharacterEditorData,
                 CharacterEditorDataHash = member.CharacterEditorDataHash,
@@ -66,6 +71,7 @@ namespace LogSyncMod.AutoTest.Scenarios
                 LibraryHash = source.LibraryHash,
                 RecordId = source.RecordId,
                 RecordUuid = source.RecordUuid,
+                Name = source.Name,
                 DefName = source.DefName,
                 RaceDefName = source.RaceDefName,
                 PawnKindDefName = source.PawnKindDefName,
@@ -105,7 +111,7 @@ namespace LogSyncMod.AutoTest.Scenarios
             }
             var group = document.Groups.FirstOrDefault(item => string.Equals(item.Id, groupId, StringComparison.OrdinalIgnoreCase) || string.Equals(item.Uuid, groupId, StringComparison.OrdinalIgnoreCase));
             if (group == null) throw new ScenarioConfigurationException("CHARACTER_LIBRARY_GROUP_MISSING: " + groupId + " at " + path, "CHARACTER_LIBRARY_GROUP_MISSING") { ElementPath = actor.Name.LocalName };
-            return group.Members.OrderBy(item => item.Order).Select(item => Member(item, group, path, hash)).ToList();
+            return group.Members.OrderBy(item => item.Order).Select(item => Member(item, group, document, path, hash)).ToList();
         }
 
         public static void ValidatePawnGroup(XElement actor, string scenePath)
@@ -119,10 +125,20 @@ namespace LogSyncMod.AutoTest.Scenarios
         }
 
         private static CharacterLibraryRosterMember Member(CharacterLibraryRecord record, string path, string hash, string groupId, string groupUuid, int order)
-            => new CharacterLibraryRosterMember { LibraryPath = path, LibraryHash = hash, RecordId = record.Id, RecordUuid = record.Uuid, GroupId = groupId, GroupUuid = groupUuid, Order = order, DefName = record.DefName, RaceDefName = record.RaceDefName, PawnKindDefName = record.PawnKindDefName, CharacterEditorData = record.CharacterEditorData, CharacterEditorDataHash = DataHash(record.CharacterEditorData), RequiredMods = new List<string>(record.RequiredMods) };
+            => new CharacterLibraryRosterMember { LibraryPath = path, LibraryHash = hash, RecordId = record.Id, RecordUuid = record.Uuid, Name = record.Name ?? record.Id, GroupId = groupId, GroupUuid = groupUuid, Order = order, DefName = record.DefName, RaceDefName = record.RaceDefName, PawnKindDefName = record.PawnKindDefName, CharacterEditorData = record.CharacterEditorData, CharacterEditorDataHash = DataHash(record.CharacterEditorData), RequiredMods = new List<string>(record.RequiredMods) };
 
-        private static CharacterLibraryRosterMember Member(CharacterLibraryGroupMember member, CharacterLibraryGroup group, string path, string hash)
-            => new CharacterLibraryRosterMember { LibraryPath = path, LibraryHash = hash, RecordId = member.CharacterId, RecordUuid = member.CharacterUuid, GroupId = group.Id, GroupUuid = group.Uuid, Order = member.Order, DefName = member.DefName, CharacterEditorData = member.CharacterEditorData, CharacterEditorDataHash = DataHash(member.CharacterEditorData), RequiredMods = new List<string>(member.RequiredMods) };
+        private static CharacterLibraryRosterMember Member(CharacterLibraryGroupMember member, CharacterLibraryGroup group, CharacterLibraryDocument document, string path, string hash)
+        {
+            var record = document.Characters.FirstOrDefault(item => item.Uuid == member.CharacterUuid || item.Id == member.CharacterId);
+            return new CharacterLibraryRosterMember { LibraryPath = path, LibraryHash = hash, RecordId = member.CharacterId, RecordUuid = member.CharacterUuid, Name = member.Name ?? record?.Name ?? CharacterEditorName(member.CharacterEditorData) ?? member.CharacterId, GroupId = group.Id, GroupUuid = group.Uuid, GroupName = group.Name ?? group.Id, Order = member.Order, DefName = member.DefName, CharacterEditorData = member.CharacterEditorData, CharacterEditorDataHash = DataHash(member.CharacterEditorData), RequiredMods = new List<string>(member.RequiredMods) };
+        }
+
+        private static string CharacterEditorName(string data)
+        {
+            if (string.IsNullOrWhiteSpace(data)) return null;
+            var name = data.Split('*')[0].Trim();
+            return string.IsNullOrWhiteSpace(name) ? null : name;
+        }
 
         private static string Hash(string path)
         { using var sha = SHA256.Create(); using var stream = File.OpenRead(path); return Convert.ToHexString(sha.ComputeHash(stream)).ToLowerInvariant(); }

@@ -194,6 +194,7 @@ namespace LogSyncMod.AutoTest
             try
             {
                 if (!Busy) return;
+                if (ShowingIntro) Find.Selector?.ClearSelection();
                 AutoTestBootstrap.MaintainCombatTimeSpeed();
                 GroupCombatOverlay.Frame();
                 if (cancel && phase != "finishing") Freeze("cancelled", "cancelled", null);
@@ -344,7 +345,7 @@ namespace LogSyncMod.AutoTest
                     var configurationName = configurationId == null ? null : squad.Id == configurationId ? configurationId : squad.Id + "/" + configurationId;
                     var typeLabel = pawn.kindDef.LabelCap.ToString();
                     var member = squad?.Members.Count > i ? squad.Members[i] : null;
-                    roster.Add(new GroupCombatUnit { Id = id, NativeId = pawn.GetUniqueLoadID(), Team = team, Group = group, GroupName = configurationName ?? actorId, ConfigurationId = configurationId, ConfigurationKey = member == null ? null : member.CharacterRecordId ?? SquadTemplates.ConfigurationKey(member), CharacterLibraryPath = member?.CharacterLibraryPath, CharacterLibraryHash = member?.CharacterLibraryHash, CharacterRecordId = member?.CharacterRecordId, CharacterRecordUuid = member?.CharacterRecordUuid, CharacterGroupId = member?.CharacterGroupId, CharacterGroupUuid = member?.CharacterGroupUuid, CharacterGroupOrder = member?.CharacterGroupOrder ?? 0, CharacterEditorDataHash = member?.CharacterEditorDataHash, Kind = pawn.kindDef.defName, KindLabel = typeLabel, GeneratedSnapshot = backend.GeneratedSnapshots[id], InitialSnapshot = snapshot == null ? null : TemporaryPawnData.Serialize(snapshot), Name = pawn.LabelShort, X = pawn.Position.x, Z = pawn.Position.z });
+                    roster.Add(new GroupCombatUnit { Id = id, NativeId = pawn.GetUniqueLoadID(), Team = team, Group = group, GroupName = member?.CharacterGroupName ?? configurationName ?? actorId, ConfigurationId = configurationId, ConfigurationKey = member == null ? null : member.CharacterRecordId ?? SquadTemplates.ConfigurationKey(member), CharacterLibraryPath = member?.CharacterLibraryPath, CharacterLibraryHash = member?.CharacterLibraryHash, CharacterRecordId = member?.CharacterRecordId, CharacterRecordUuid = member?.CharacterRecordUuid, CharacterName = member?.CharacterName, CharacterGroupId = member?.CharacterGroupId, CharacterGroupUuid = member?.CharacterGroupUuid, CharacterGroupName = member?.CharacterGroupName, CharacterGroupOrder = member?.CharacterGroupOrder ?? 0, CharacterEditorDataHash = member?.CharacterEditorDataHash, Kind = pawn.kindDef.defName, KindLabel = typeLabel, GeneratedSnapshot = backend.GeneratedSnapshots[id], InitialSnapshot = snapshot == null ? null : TemporaryPawnData.Serialize(snapshot), Name = member?.CharacterName ?? pawn.LabelShort, X = pawn.Position.x, Z = pawn.Position.z });
                 }
             }
             var teamIds = c.Element("Teams").Elements("Team").Select(t => ScenarioLoader.A(t, "id")).ToList();

@@ -26,6 +26,12 @@ internal static class GroupCombatOverlayTests
             && team.Taken.Select(r => r.Unit.Id).SequenceEqual(new[] { "a1", "a0", "a2" }), "cached rankings retain dead units and deterministic tie ordering");
         check(team.LivingGroups.Length == 1 && team.LivingGroups[0].Label == "人类 ×2" && team.IntroGroups.Length == 2,
             "overlay caches living composition separately from the complete intro roster");
+        var characterNames = Round();
+        characterNames.Units[0].CharacterName = "机械师";
+        characterNames.Units[1].CharacterName = "机械师";
+        var characterNameData = new GroupCombatOverlayData(); characterNameData.Refresh(characterNames, "prepared", 0);
+        check(characterNameData.Teams[0].IntroGroups.Single(group => group.Label == "机械师 ×2").Count == 2,
+            "intro panel merges identical Character Editor names and displays the merged character name");
         var configurations = Round();
         configurations.Units[0].Group = "gunners"; configurations.Units[1].Group = "swordsmen";
         var configurationData = new GroupCombatOverlayData(); configurationData.Refresh(configurations, "running", 0);
