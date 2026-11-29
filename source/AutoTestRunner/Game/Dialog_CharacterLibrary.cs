@@ -97,6 +97,7 @@ namespace LogSyncMod.AutoTest
                 Widgets.Label(new Rect(rect.x + 14, rect.y + 108, rect.width - 28, 26), "DefName: " + item.DefName + " · Race: " + item.RaceDefName);
                 Widgets.Label(new Rect(rect.x + 14, rect.y + 136, rect.width - 28, 26), "PawnKind: " + item.PawnKindDefName + " · Mod: " + item.SourceMod);
                 Widgets.Label(new Rect(rect.x + 14, rect.y + 164, rect.width - 28, 44), "Required Mods: " + string.Join(", ", item.RequiredMods));
+                if (!string.IsNullOrWhiteSpace(item.ObservedPawnXml)) { GUI.color = Color.gray; Widgets.Label(new Rect(rect.x + 14, rect.y + 210, rect.width - 28, 38), "已保存可观察角色详情：装备、服装、技能、特性等。"); GUI.color = Color.white; }
                 if (Widgets.ButtonText(new Rect(rect.x + 14, rect.yMax - 44, 140, 30), "复制可读 ID")) GUIUtility.systemCopyBuffer = item.Id;
                 if (Widgets.ButtonText(new Rect(rect.x + 164, rect.yMax - 44, 100, 30), "删除"))
                     Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation("确认删除角色“" + item.Name + "”？已有引用会保留并标记为缺失。", () => { store.Delete(item.Id); selectedCharacter = -1; notice = "角色记录已删除，已有引用保留为缺失状态。"; }));

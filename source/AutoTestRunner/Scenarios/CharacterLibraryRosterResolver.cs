@@ -88,16 +88,18 @@ namespace LogSyncMod.AutoTest.Scenarios
             if (string.IsNullOrWhiteSpace(scenePath)) throw Error(actor, "角色库引用缺少场景路径，无法解析 project");
             var directory = CharacterLibraryReferenceResolver.ResolveDirectory(scenePath, project);
             var path = CharacterLibraryFile.PathForDirectory(directory);
-            var document = CharacterLibraryCodec.Read(path);
+            CharacterLibraryDocument document;
+            try { document = CharacterLibraryCodec.Read(path); }
+            catch (InvalidDataException ex) { throw new ScenarioConfigurationException("CHARACTER_LIBRARY_XML_INVALID: " + ex.Message, "CHARACTER_LIBRARY_XML_INVALID"); }
             var hash = Hash(path);
             if (!string.IsNullOrWhiteSpace(template))
             {
                 var record = document.Characters.FirstOrDefault(item => string.Equals(item.Id, template, StringComparison.OrdinalIgnoreCase) || string.Equals(item.Uuid, template, StringComparison.OrdinalIgnoreCase));
-                if (record == null) throw Error(actor, "角色库缺少角色引用 " + template + "，解析路径 " + path);
+                if (record == null) throw new ScenarioConfigurationException("CHARACTER_LIBRARY_RECORD_MISSING: " + template + " at " + path, "CHARACTER_LIBRARY_RECORD_MISSING") { ElementPath = actor.Name.LocalName };
                 return new List<CharacterLibraryRosterMember> { Member(record, path, hash, null, null, 0) };
             }
             var group = document.Groups.FirstOrDefault(item => string.Equals(item.Id, groupId, StringComparison.OrdinalIgnoreCase) || string.Equals(item.Uuid, groupId, StringComparison.OrdinalIgnoreCase));
-            if (group == null) throw Error(actor, "角色库缺少战斗组引用 " + groupId + "，解析路径 " + path);
+            if (group == null) throw new ScenarioConfigurationException("CHARACTER_LIBRARY_GROUP_MISSING: " + groupId + " at " + path, "CHARACTER_LIBRARY_GROUP_MISSING") { ElementPath = actor.Name.LocalName };
             return group.Members.OrderBy(item => item.Order).Select(item => Member(item, group, path, hash)).ToList();
         }
 
