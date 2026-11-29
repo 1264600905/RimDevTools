@@ -22,6 +22,24 @@ internal static class CharacterLibraryTests
             check(loaded.Characters.Single().CharacterEditorData == "alpha" && loaded.Characters.Single().RequiredMods.SequenceEqual(new[] { "milira" }),
                 "character library XML round-trips source data and required mods");
 
+            var group = store.AddGroup("Captured Team", new[] { first, Record("Milira_Colonist", "beta") });
+            var secondGroup = store.AddGroup("Captured Team", new[] { first, Record("Milira_Colonist", "beta") });
+            check(group.Members.Select(member => member.Order).SequenceEqual(new[] { 0, 1 }) && store.Document.Groups.Count == 2,
+                "combat group exports preserve member order and never deduplicate repeated groups");
+            var groupRoundTrip = CharacterLibraryCodec.Read(path).Groups.Single(item => item.Uuid == group.Uuid);
+            check(groupRoundTrip.Members[0].CharacterId == first.Id && groupRoundTrip.Members[1].Order == 1 && groupRoundTrip.Members[1].CharacterEditorData == "beta",
+                "combat group XML round-trips frozen member data, IDs and order");
+            check(store.DeleteGroup(group.Id) && store.Document.Characters.Count == 1 && store.Document.Groups.Count == 1,
+                "deleting a group does not delete its independent character records");
+
+            var nestedScene = Path.Combine(root, "project", "Scenes", "arena.xml");
+            Directory.CreateDirectory(Path.GetDirectoryName(nestedScene));
+            var projectData = Path.Combine(root, "project", ".tools", "ProjectData");
+            Directory.CreateDirectory(projectData);
+            File.Copy(path, Path.Combine(projectData, CharacterLibraryFile.FileName));
+            check(CharacterLibraryReferenceResolver.ResolveDirectory(nestedScene, null) == projectData,
+                "character library references resolve the nearest project data within three parent levels");
+
             var invalid = CharacterLibraryCodec.Serialize(loaded).Replace("uuid=\"" + first.Uuid + "\"", "uuid=\"duplicate\"");
             File.WriteAllText(path, invalid);
             check(CharacterLibraryCodec.Read(path).Characters.Count == 1, "valid library remains readable after an unrelated identity value changes");

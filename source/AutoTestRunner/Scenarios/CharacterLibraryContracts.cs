@@ -68,6 +68,47 @@ namespace LogSyncMod.AutoTest.Scenarios
         }
     }
 
+    public sealed class CharacterLibraryGroupMember
+    {
+        public string CharacterId { get; set; }
+        public string CharacterUuid { get; set; }
+        public string DefName { get; set; }
+        public string CharacterEditorData { get; set; }
+        public List<string> RequiredMods { get; set; } = new List<string>();
+        public int Order { get; set; }
+
+        public void Validate()
+        {
+            if (string.IsNullOrWhiteSpace(CharacterId) || string.IsNullOrWhiteSpace(CharacterUuid)) throw new InvalidDataException("Character group member reference is incomplete.");
+            if (Order < 0) throw new InvalidDataException("Character group member order cannot be negative.");
+            if (string.IsNullOrWhiteSpace(DefName) || string.IsNullOrWhiteSpace(CharacterEditorData) || CharacterEditorData.Length > CharacterLibraryFile.MaxCharacterDataLength)
+                throw new InvalidDataException("Character group member data is missing or too large: " + CharacterId);
+            if (RequiredMods == null || RequiredMods.Count > 512 || RequiredMods.Any(string.IsNullOrWhiteSpace)) throw new InvalidDataException("Character group member requiredMods are invalid.");
+        }
+    }
+
+    public sealed class CharacterLibraryGroup
+    {
+        public string Id { get; set; }
+        public string Uuid { get; set; }
+        public string Name { get; set; }
+        public string CapturedUtc { get; set; }
+        public List<CharacterLibraryGroupMember> Members { get; set; } = new List<CharacterLibraryGroupMember>();
+
+        public void Validate()
+        {
+            if (string.IsNullOrWhiteSpace(Id) || string.IsNullOrWhiteSpace(Uuid)) throw new InvalidDataException("Character group id and UUID are required.");
+            if (Members == null || Members.Count == 0 || Members.Count > 200) throw new InvalidDataException("Character group must contain 1..200 members.");
+            var orders = new HashSet<int>();
+            foreach (var member in Members)
+            {
+                member.Validate();
+                if (!orders.Add(member.Order)) throw new InvalidDataException("Character group member order is duplicated: " + member.Order);
+            }
+            if (orders.Count != Members.Count || orders.Min() != 0 || orders.Max() != Members.Count - 1) throw new InvalidDataException("Character group member order must be contiguous.");
+        }
+    }
+
     public sealed class CharacterLibraryDocument
     {
         public int SchemaVersion { get; set; } = CharacterLibraryFile.CurrentSchemaVersion;
@@ -76,6 +117,7 @@ namespace LogSyncMod.AutoTest.Scenarios
         public string ExportToolVersion { get; set; } = "LogSyncMod";
         public string CharacterEditorFormat { get; set; } = "unknown";
         public List<CharacterLibraryRecord> Characters { get; set; } = new List<CharacterLibraryRecord>();
+        public List<CharacterLibraryGroup> Groups { get; set; } = new List<CharacterLibraryGroup>();
 
         public void Validate()
         {
@@ -83,12 +125,20 @@ namespace LogSyncMod.AutoTest.Scenarios
             if (string.IsNullOrWhiteSpace(LibraryId)) throw new InvalidDataException("Character library libraryId is required.");
             if (Characters == null || Characters.Count > CharacterLibraryFile.MaxRecordCount) throw new InvalidDataException("Character library contains too many records.");
             foreach (var record in Characters) record.Validate();
+            foreach (var group in Groups ?? new List<CharacterLibraryGroup>()) group.Validate();
             var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var uuids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var record in Characters)
             {
                 if (!ids.Add(record.Id)) throw new InvalidDataException("Duplicate character id: " + record.Id);
                 if (!uuids.Add(record.Uuid)) throw new InvalidDataException("Duplicate character UUID: " + record.Uuid);
+            }
+            var groupIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var groupUuids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var group in Groups ?? new List<CharacterLibraryGroup>())
+            {
+                if (!groupIds.Add(group.Id)) throw new InvalidDataException("Duplicate character group id: " + group.Id);
+                if (!groupUuids.Add(group.Uuid)) throw new InvalidDataException("Duplicate character group UUID: " + group.Uuid);
             }
         }
     }
@@ -125,6 +175,21 @@ namespace LogSyncMod.AutoTest.Scenarios
                 record.RequiredMods = element.Element("RequiredMods")?.Elements("Mod").Select(mod => (string)mod.Attribute("id")).Where(id => !string.IsNullOrWhiteSpace(id)).ToList() ?? new List<string>();
                 document.Characters.Add(record);
             }
+            foreach (var element in root.Element("Groups")?.Elements("Group") ?? Enumerable.Empty<XElement>())
+            {
+                var group = new CharacterLibraryGroup
+                {
+                    Id = (string)element.Attribute("id"), Uuid = (string)element.Attribute("uuid"),
+                    Name = (string)element.Attribute("name"), CapturedUtc = (string)element.Attribute("capturedUtc")
+                };
+                foreach (var member in element.Element("Members")?.Elements("Member") ?? Enumerable.Empty<XElement>())
+                {
+                    var item = new CharacterLibraryGroupMember { CharacterId = (string)member.Attribute("id"), CharacterUuid = (string)member.Attribute("uuid"), DefName = (string)member.Attribute("defName"), Order = (int?)member.Attribute("order") ?? -1, CharacterEditorData = member.Element("CharacterEditorData")?.Value };
+                    item.RequiredMods = member.Element("RequiredMods")?.Elements("Mod").Select(mod => (string)mod.Attribute("id")).Where(id => !string.IsNullOrWhiteSpace(id)).ToList() ?? new List<string>();
+                    group.Members.Add(item);
+                }
+                document.Groups.Add(group);
+            }
             document.Validate();
             return document;
         }
@@ -146,7 +211,15 @@ namespace LogSyncMod.AutoTest.Scenarios
                     string.IsNullOrWhiteSpace(record.CapturedUtc) ? null : new XAttribute("capturedUtc", record.CapturedUtc),
                     new XAttribute("fingerprint", record.Fingerprint), new XAttribute("template", record.IsTemplate),
                     new XElement("RequiredMods", record.RequiredMods.Select(mod => new XElement("Mod", new XAttribute("id", mod)))),
-                    new XElement("CharacterEditorData", record.CharacterEditorData)))));
+                    new XElement("CharacterEditorData", record.CharacterEditorData)))),
+                new XElement("Groups", document.Groups.Select(group => new XElement("Group",
+                    new XAttribute("id", group.Id), new XAttribute("uuid", group.Uuid),
+                    string.IsNullOrWhiteSpace(group.Name) ? null : new XAttribute("name", group.Name),
+                    string.IsNullOrWhiteSpace(group.CapturedUtc) ? null : new XAttribute("capturedUtc", group.CapturedUtc),
+                    new XElement("Members", group.Members.OrderBy(member => member.Order).Select(member => new XElement("Member",
+                        new XAttribute("id", member.CharacterId), new XAttribute("uuid", member.CharacterUuid), new XAttribute("defName", member.DefName), new XAttribute("order", member.Order),
+                        new XElement("RequiredMods", member.RequiredMods.Select(mod => new XElement("Mod", new XAttribute("id", mod)))),
+                        new XElement("CharacterEditorData", member.CharacterEditorData))))))));
             return new XDocument(new XDeclaration("1.0", "utf-8", null), root).ToString(SaveOptions.DisableFormatting);
         }
 

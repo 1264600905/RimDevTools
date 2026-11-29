@@ -39,6 +39,37 @@ namespace LogSyncMod.AutoTest.Scenarios
             return true;
         }
 
+        public CharacterLibraryGroup AddGroup(string name, IEnumerable<CharacterLibraryRecord> members)
+        {
+            var records = (members ?? throw new ArgumentNullException(nameof(members))).ToList();
+            if (records.Count == 0 || records.Count > 200) throw new InvalidDataException("Character group must contain 1..200 members.");
+            var group = new CharacterLibraryGroup
+            {
+                Name = name,
+                Uuid = CharacterLibraryFile.NewUuid(),
+                Id = CharacterLibraryFile.ReadableId(string.IsNullOrWhiteSpace(name) ? "Group" : name, CharacterLibraryFile.NewUuid()),
+                CapturedUtc = DateTime.UtcNow.ToString("O"),
+                Members = records.Select((record, index) => new CharacterLibraryGroupMember
+                {
+                    CharacterId = record.Id, CharacterUuid = record.Uuid, DefName = record.DefName,
+                    CharacterEditorData = record.CharacterEditorData, RequiredMods = new List<string>(record.RequiredMods), Order = index
+                }).ToList()
+            };
+            group.Validate();
+            Document.Groups.Add(group);
+            Save();
+            return group;
+        }
+
+        public bool DeleteGroup(string id)
+        {
+            var group = Document.Groups.FirstOrDefault(item => string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase));
+            if (group == null) return false;
+            Document.Groups.Remove(group);
+            Save();
+            return true;
+        }
+
         public void Save()
         {
             Document.UpdatedUtc = DateTime.UtcNow.ToString("O");
