@@ -1,4 +1,5 @@
 using LogSyncMod.AutoTest.Scenarios;
+using System.Xml.Linq;
 
 internal static class CharacterLibraryTests
 {
@@ -52,6 +53,21 @@ internal static class CharacterLibraryTests
             File.Copy(path, Path.Combine(projectData, CharacterLibraryFile.FileName));
             check(CharacterLibraryReferenceResolver.ResolveDirectory(nestedScene, null) == projectData,
                 "character library references resolve the nearest project data within three parent levels");
+            var templateReference = XElement.Parse("<PawnGroup id='character' template='" + first.Id + "' project='..' count='1'/>");
+            var resolvedCharacters = CharacterLibraryRosterResolver.ResolvePawnGroup(templateReference, nestedScene);
+            check(resolvedCharacters.Count == 1 && resolvedCharacters[0].RecordId == first.Id && resolvedCharacters[0].LibraryHash.Length == 64,
+                "character template XML references freeze the resolved project library and record hash");
+            var groupReference = XElement.Parse("<PawnGroup id='group' characterGroup='" + secondGroup.Id + "' project='..' count='1'/>");
+            var resolvedGroup = CharacterLibraryRosterResolver.ResolvePawnGroup(groupReference, nestedScene);
+            check(resolvedGroup.Count == 2 && resolvedGroup[0].Order == 0 && resolvedGroup[1].Order == 1 && resolvedGroup.All(member => member.GroupId == secondGroup.Id),
+                "character group XML references freeze the complete ordered group without random expansion");
+            var arenaXml = "<ArenaSuite schemaVersion='1' id='characters'><Tournament id='main'><testDefName>CharacterLibraryArena</testDefName><Scene type='mainMap' sizeX='100' sizeZ='100'/><Roster mode='count' count='1'/><Entrants><Entrant id='library' template='" + first.Id + "' project='..'/><Entrant id='native' pawnKind='Wolf_Timber'/></Entrants><Battle/></Tournament></ArenaSuite>";
+            var arenaInput = new ScenarioInput { Path = nestedScene, Xml = arenaXml };
+            var arena = ArenaLoader.Compile(new[] { arenaInput }, new[] { "CharacterLibraryArena" }).Tournaments.Single();
+            check(arena.Entrants[0].CharacterLibraryMembers.Single().RecordUuid == first.Uuid && arena.Entrants[0].PawnKind == "Colonist",
+                "arena entrant accepts a frozen character library record as its roster source");
+            check(Throws<ScenarioConfigurationException>(() => CharacterLibraryRosterResolver.ResolvePawnGroup(XElement.Parse("<PawnGroup id='bad' template='x' characterGroup='y'/>"), nestedScene)),
+                "character XML rejects ambiguous template and characterGroup sources");
 
             var invalid = CharacterLibraryCodec.Serialize(loaded).Replace("uuid=\"" + first.Uuid + "\"", "uuid=\"duplicate\"");
             File.WriteAllText(path, invalid);

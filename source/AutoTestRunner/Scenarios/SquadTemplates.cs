@@ -54,6 +54,15 @@ namespace LogSyncMod.AutoTest.Scenarios
         public string ConfigurationXml { get; set; }
         public string Childhood { get; set; }
         public string Adulthood { get; set; }
+        public string CharacterLibraryPath { get; set; }
+        public string CharacterLibraryHash { get; set; }
+        public string CharacterRecordId { get; set; }
+        public string CharacterRecordUuid { get; set; }
+        public string CharacterGroupId { get; set; }
+        public string CharacterGroupUuid { get; set; }
+        public int CharacterGroupOrder { get; set; }
+        public string CharacterEditorData { get; set; }
+        public List<string> CharacterRequiredMods { get; set; } = new();
     }
     public sealed class SquadMakerInfo
     {
@@ -92,8 +101,10 @@ namespace LogSyncMod.AutoTest.Scenarios
                 if (groups.Count == 0 || groups.Count > CombatRoster.MaxTeamMembers) ScenarioLoader.Fail(node, path, "groups squads require 1..200 PawnGroups");
                 foreach (var group in groups)
                 {
-                    if (group.Attributes().Any(a => !new[] { "id", "template", "count" }.Contains(a.Name.LocalName))) ScenarioLoader.Fail(group, path, "squad PawnGroup accepts id/template/count; deployment belongs to the containing team");
+                    if (group.Attributes().Any(a => !new[] { "id", "template", "characterGroup", "project", "count" }.Contains(a.Name.LocalName))) ScenarioLoader.Fail(group, path, "squad PawnGroup accepts id/template/project/characterGroup/count; deployment belongs to the containing team");
                     Need(group, "id", path); Need(group, "count", path);
+                    var sourceCount = (group.Attribute("template") != null ? 1 : 0) + (group.Attribute("characterGroup") != null ? 1 : 0);
+                    if (sourceCount > 1 || group.Attribute("project") != null && sourceCount == 0) ScenarioLoader.Fail(group, path, "squad PawnGroup must use one unambiguous character library source");
                 }
                 var resolved = ScenarioLoader.CompilePawnGroups(pawnTemplates, groups, path);
                 if (resolved.Sum(g => ScenarioLoader.I(g, "count")) > CombatRoster.MaxTeamMembers) ScenarioLoader.Fail(node, path, "groups squad exceeds 200 members");

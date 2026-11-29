@@ -31,6 +31,10 @@ namespace LogSyncMod.AutoTest.Scenarios
         public string TemplateXml { get; set; }
         public string GenerationPolicy { get; set; }
         public decimal? NextMemberCost { get; set; }
+        public string CharacterLibraryPath { get; set; }
+        public string CharacterLibraryHash { get; set; }
+        public List<CharacterLibraryRosterMember> CharacterLibraryMembers { get; set; } = new();
+        public bool IsCharacterLibraryRoster => CharacterLibraryMembers != null && CharacterLibraryMembers.Count > 0;
     }
 
     public static class CombatRoster

@@ -65,8 +65,8 @@ namespace LogSyncMod.AutoTest.Scenarios
         public const string Always = "always";
         public const string Injured = "injured";
         public static bool IsValid(string value) => value == Disabled || value == Always || value == Injured;
-        public static bool ShouldDisplay(string value, float health) => value == Always
-            || value == Injured && health < .9999f;
+        public static bool ShouldDisplay(string value, float health, bool wasPreviouslyInjured = false) => value == Always
+            || value == Injured && (wasPreviouslyInjured || health < .9999f);
     }
     public sealed class ArenaEntrant
     {
@@ -78,6 +78,10 @@ namespace LogSyncMod.AutoTest.Scenarios
         public string CostMode { get; set; }
         public string PawnKind { get; set; }
         public string Squad { get; set; }
+        public string CharacterTemplate { get; set; }
+        public string CharacterGroup { get; set; }
+        public string CharacterProject { get; set; }
+        public List<CharacterLibraryRosterMember> CharacterLibraryMembers { get; set; } = new();
         public string Xenotype { get; set; }
         public string Name { get; set; }
         public int? Count { get; set; }

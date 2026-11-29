@@ -100,19 +100,30 @@ namespace LogSyncMod.AutoTest.Scenarios
                         MaxValue = CombatRoster.Positive(Required(growth, "maxValue", input.Path)) };
                     foreach (var e in entrants.Elements("Entrant"))
                     {
-                        Check(e, "id pawnKind squad name count budget xenotype role mode costMode ai", "", input.Path);
+                        Check(e, "id pawnKind squad template characterGroup project name count budget xenotype role mode costMode ai", "", input.Path);
                         var entrantMode = ScenarioLoader.A(e, "mode", mode);
                         if (entrantMode != "count" && entrantMode != "combatPower") ScenarioLoader.Fail(e, input.Path, "Entrant mode must be count/combatPower");
                         if (entrantMode == "combatPower" && e.Attribute("count") != null) ScenarioLoader.Fail(e, input.Path, "budget mode forbids entrant count overrides");
                         if (entrantMode == "count" && e.Attribute("budget") != null) ScenarioLoader.Fail(e, input.Path, "count mode forbids entrant budget overrides");
                         if (entrantMode == "combatPower" && e.Attribute("budget") == null && result.Budget == null) ScenarioLoader.Fail(e, input.Path, "combatPower entrant requires a budget");
                         if (e.Attribute("costMode") != null) SquadTemplates.ValidateCostMode(ScenarioLoader.A(e, "costMode"));
-                        if ((e.Attribute("pawnKind") == null) == (e.Attribute("squad") == null)) ScenarioLoader.Fail(e, input.Path, "Entrant requires exactly one of pawnKind/squad");
+                        var characterTemplate = ScenarioLoader.A(e, "template");
+                        var characterGroup = ScenarioLoader.A(e, "characterGroup");
+                        var characterSourceCount = (e.Attribute("pawnKind") != null ? 1 : 0) + (e.Attribute("squad") != null ? 1 : 0) + (characterTemplate != null ? 1 : 0) + (characterGroup != null ? 1 : 0);
+                        if (characterSourceCount != 1) ScenarioLoader.Fail(e, input.Path, "Entrant requires exactly one of pawnKind/squad/template/characterGroup");
                         var squadId = ScenarioLoader.A(e, "squad");
                         if (squadId != null && (!squadTemplates.ContainsKey(squadId) || e.Attribute("xenotype") != null)) ScenarioLoader.Fail(e, input.Path, "unknown squad or conflicting entrant xenotype");
                         var ai = e.Attribute("ai") == null ? null : Required(e, "ai", input.Path);
                         if (ai != null && !new[] { "battle", "seekAndAttack", "assaultThings", "assaultColony", "defendPoint", "lure", "native" }.Contains(ai)) ScenarioLoader.Fail(e, input.Path, "entrant ai must be battle/seekAndAttack/assaultThings/assaultColony/defendPoint/lure/native");
-                        var entrant = new ArenaEntrant { Id = Required(e, "id", input.Path), Role = ScenarioLoader.A(e, "role"), Ai = ai, RosterMode = ScenarioLoader.A(e, "mode"), CostMode = ScenarioLoader.A(e, "costMode"), PawnKind = e.Attribute("pawnKind") == null ? null : Required(e, "pawnKind", input.Path), Squad = squadId, Xenotype = e.Attribute("xenotype") == null ? null : Required(e, "xenotype", input.Path), Name = ScenarioLoader.A(e, "name"), Count = e.Attribute("count") == null ? null : Integer(e, "count", 20, 1, CombatRoster.MaxTeamMembers, input.Path), Budget = e.Attribute("budget") == null ? null : CombatRoster.Positive(Required(e, "budget", input.Path)) };
+                        var entrant = new ArenaEntrant { Id = Required(e, "id", input.Path), Role = ScenarioLoader.A(e, "role"), Ai = ai, RosterMode = ScenarioLoader.A(e, "mode"), CostMode = ScenarioLoader.A(e, "costMode"), PawnKind = e.Attribute("pawnKind") == null ? null : Required(e, "pawnKind", input.Path), Squad = squadId, CharacterTemplate = characterTemplate, CharacterGroup = characterGroup, CharacterProject = ScenarioLoader.A(e, "project"), Xenotype = e.Attribute("xenotype") == null ? null : Required(e, "xenotype", input.Path), Name = ScenarioLoader.A(e, "name"), Count = e.Attribute("count") == null ? null : Integer(e, "count", 20, 1, CombatRoster.MaxTeamMembers, input.Path), Budget = e.Attribute("budget") == null ? null : CombatRoster.Positive(Required(e, "budget", input.Path)) };
+                        if (characterTemplate != null || characterGroup != null)
+                        {
+                            var node = new XElement("PawnGroup", new XAttribute("id", entrant.Id), characterTemplate == null ? null : new XAttribute("template", characterTemplate), characterGroup == null ? null : new XAttribute("characterGroup", characterGroup), entrant.CharacterProject == null ? null : new XAttribute("project", entrant.CharacterProject));
+                            entrant.CharacterLibraryMembers = CharacterLibraryRosterResolver.ResolvePawnGroup(node, input.Path);
+                            entrant.Count = entrant.CharacterLibraryMembers.Count;
+                            entrant.RosterMode = "count";
+                            entrant.PawnKind = entrant.CharacterLibraryMembers[0].PawnKindDefName ?? entrant.CharacterLibraryMembers[0].DefName;
+                        }
                         if (squadId != null && squadTemplates[squadId].Source == "groups" && entrantMode == "count")
                         {
                             var total = SquadTemplates.GroupCount(squadTemplates[squadId]);

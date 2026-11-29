@@ -22,7 +22,9 @@ namespace LogSyncMod.AutoTest.Scenarios
             if (!string.IsNullOrWhiteSpace(projectReference))
             {
                 var candidate = Path.GetFullPath(Path.IsPathRooted(projectReference) ? projectReference : Path.Combine(sceneDirectory, projectReference));
-                return File.Exists(Path.Combine(candidate, CharacterLibraryFile.FileName)) ? candidate : throw new FileNotFoundException("Character library was not found for project reference.", CharacterLibraryFile.PathForDirectory(candidate));
+                if (File.Exists(Path.Combine(candidate, CharacterLibraryFile.FileName))) return candidate;
+                var projectData = Path.Combine(candidate, ".tools", "ProjectData");
+                return File.Exists(Path.Combine(projectData, CharacterLibraryFile.FileName)) ? projectData : throw new FileNotFoundException("Character library was not found for project reference.", CharacterLibraryFile.PathForDirectory(candidate));
             }
             var cursor = sceneDirectory;
             for (var depth = 0; depth <= 3; depth++)

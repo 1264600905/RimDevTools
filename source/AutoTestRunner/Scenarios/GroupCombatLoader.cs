@@ -72,7 +72,7 @@ namespace LogSyncMod.AutoTest.Scenarios
             var compiled = Compile(new[] { new ScenarioInput { Path = path, Xml = suite.ToString(SaveOptions.DisableFormatting) } }, true);
             var resolved = XElement.Parse(compiled.Cases.Single().Xml).Element("Actors").Elements("PawnGroup").Take(groups.Count).ToList();
             foreach (var group in resolved)
-                foreach (var attr in group.Attributes().Where(a => a.Name != "id" && a.Name != "count").ToList()) attr.Remove();
+                foreach (var attr in group.Attributes().Where(a => a.Name != "id" && a.Name != "count" && a.Name != "template" && a.Name != "characterGroup" && a.Name != "project").ToList()) attr.Remove();
             return resolved;
         }
 
