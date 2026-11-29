@@ -64,8 +64,12 @@ namespace LogSyncMod.AutoTest
                             ArenaLoader.PreparationSteps(value.Input, "entrant")))
                         {
                             if (roster.Members.Count > 0)
-                                pawn = ScenarioGameBackend.GenerateSquadPawn(groups[type].First(), faction, previewMap.Map.Tile,
+                            {
+                                var previewIndex = previewPawns.Count;
+                                var previewCell = new IntVec3(5 + previewIndex % 60 * 3, 0, 5 + previewIndex / 60 * 3);
+                                pawn = ScenarioGameBackend.GenerateSquadPawn(groups[type].First(), faction, previewMap.Map, previewCell, previewMap.Map.Tile,
                                     continueArena: true, diagnostic: (stage, message) => { if (stage.StartsWith("arena.warning.", StringComparison.Ordinal)) ArenaService.Warn(stage + ": " + message); });
+                            }
                             else
                             {
                                 var kind = DefDatabase<PawnKindDef>.GetNamed(roster.PawnKind);
@@ -83,7 +87,7 @@ namespace LogSyncMod.AutoTest
                         generatedHediffs.Add(sampleId, pawn.health.hediffSet.hediffs.Select(h => h.def.defName).ToList());
                         var index = previewPawns.Count - 1;
                         if (index >= 3600) throw new ScenarioConfigurationException("Too many distinct squad preview types");
-                        GenSpawn.Spawn(pawn, new IntVec3(5 + index % 60 * 3, 0, 5 + index / 60 * 3), previewMap.Map, Rot4.South);
+                        if (!pawn.Spawned) GenSpawn.Spawn(pawn, new IntVec3(5 + index % 60 * 3, 0, 5 + index / 60 * 3), previewMap.Map, Rot4.South);
                         ScenarioGameBackend.PrepareArenaPreview(value.Input, pawn, previewMap.Map, roster.Id, groups.Count > 0 ? groups[type].First().ConfigurationId : null);
                         var wait = JobMaker.MakeJob(JobDefOf.Wait_MaintainPosture); wait.expiryInterval = 60000;
                         pawn.jobs.StartJob(wait, JobCondition.InterruptForced);

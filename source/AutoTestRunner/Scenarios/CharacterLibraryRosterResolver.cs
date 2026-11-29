@@ -21,6 +21,7 @@ namespace LogSyncMod.AutoTest.Scenarios
         public string RaceDefName { get; set; }
         public string PawnKindDefName { get; set; }
         public string CharacterEditorData { get; set; }
+        public string CharacterEditorDataHash { get; set; }
         public List<string> RequiredMods { get; set; } = new List<string>();
         public string SourceKind => string.IsNullOrWhiteSpace(GroupId) ? "character" : "characterGroup";
     }
@@ -50,8 +51,28 @@ namespace LogSyncMod.AutoTest.Scenarios
                 CharacterGroupUuid = member.GroupUuid,
                 CharacterGroupOrder = member.Order,
                 CharacterEditorData = member.CharacterEditorData,
+                CharacterEditorDataHash = member.CharacterEditorDataHash,
                 CharacterRequiredMods = new List<string>(member.RequiredMods),
                 ConfigurationId = member.RecordId
+            }).ToList();
+        }
+
+        public static List<CharacterLibraryRosterMember> RepeatTemplate(CharacterLibraryRosterMember source, int count)
+        {
+            if (source == null || count < 1 || count > CombatRoster.MaxTeamMembers) throw new ScenarioConfigurationException("Character library template count must be 1..200");
+            return Enumerable.Range(0, count).Select(index => new CharacterLibraryRosterMember
+            {
+                LibraryPath = source.LibraryPath,
+                LibraryHash = source.LibraryHash,
+                RecordId = source.RecordId,
+                RecordUuid = source.RecordUuid,
+                DefName = source.DefName,
+                RaceDefName = source.RaceDefName,
+                PawnKindDefName = source.PawnKindDefName,
+                CharacterEditorData = source.CharacterEditorData,
+                CharacterEditorDataHash = source.CharacterEditorDataHash,
+                RequiredMods = new List<string>(source.RequiredMods),
+                Order = index
             }).ToList();
         }
 
@@ -62,7 +83,8 @@ namespace LogSyncMod.AutoTest.Scenarios
             var groupId = (string)actor.Attribute("characterGroup");
             var project = (string)actor.Attribute("project");
             if (string.IsNullOrWhiteSpace(template) == string.IsNullOrWhiteSpace(groupId)) throw Error(actor, "角色库 PawnGroup 必须且只能指定 template 或 characterGroup");
-            if (actor.Attribute("count") != null && ScenarioLoader.I(actor, "count") != 1) throw Error(actor, "角色库单角色或战斗组引用 count 必须为 1；组内成员数量由清单冻结");
+            if (groupId != null && actor.Attribute("count") != null && ScenarioLoader.I(actor, "count") != 1) throw Error(actor, "战斗组引用作为整体使用，count 必须为 1；组内成员数量由清单冻结");
+            if (template != null && actor.Attribute("count") != null && (ScenarioLoader.I(actor, "count") < 1 || ScenarioLoader.I(actor, "count") > CombatRoster.MaxTeamMembers)) throw Error(actor, "角色库单角色 count 必须为 1..200");
             if (string.IsNullOrWhiteSpace(scenePath)) throw Error(actor, "角色库引用缺少场景路径，无法解析 project");
             var directory = CharacterLibraryReferenceResolver.ResolveDirectory(scenePath, project);
             var path = CharacterLibraryFile.PathForDirectory(directory);
@@ -90,13 +112,15 @@ namespace LogSyncMod.AutoTest.Scenarios
         }
 
         private static CharacterLibraryRosterMember Member(CharacterLibraryRecord record, string path, string hash, string groupId, string groupUuid, int order)
-            => new CharacterLibraryRosterMember { LibraryPath = path, LibraryHash = hash, RecordId = record.Id, RecordUuid = record.Uuid, GroupId = groupId, GroupUuid = groupUuid, Order = order, DefName = record.DefName, RaceDefName = record.RaceDefName, PawnKindDefName = record.PawnKindDefName, CharacterEditorData = record.CharacterEditorData, RequiredMods = new List<string>(record.RequiredMods) };
+            => new CharacterLibraryRosterMember { LibraryPath = path, LibraryHash = hash, RecordId = record.Id, RecordUuid = record.Uuid, GroupId = groupId, GroupUuid = groupUuid, Order = order, DefName = record.DefName, RaceDefName = record.RaceDefName, PawnKindDefName = record.PawnKindDefName, CharacterEditorData = record.CharacterEditorData, CharacterEditorDataHash = DataHash(record.CharacterEditorData), RequiredMods = new List<string>(record.RequiredMods) };
 
         private static CharacterLibraryRosterMember Member(CharacterLibraryGroupMember member, CharacterLibraryGroup group, string path, string hash)
-            => new CharacterLibraryRosterMember { LibraryPath = path, LibraryHash = hash, RecordId = member.CharacterId, RecordUuid = member.CharacterUuid, GroupId = group.Id, GroupUuid = group.Uuid, Order = member.Order, DefName = member.DefName, CharacterEditorData = member.CharacterEditorData, RequiredMods = new List<string>(member.RequiredMods) };
+            => new CharacterLibraryRosterMember { LibraryPath = path, LibraryHash = hash, RecordId = member.CharacterId, RecordUuid = member.CharacterUuid, GroupId = group.Id, GroupUuid = group.Uuid, Order = member.Order, DefName = member.DefName, CharacterEditorData = member.CharacterEditorData, CharacterEditorDataHash = DataHash(member.CharacterEditorData), RequiredMods = new List<string>(member.RequiredMods) };
 
         private static string Hash(string path)
         { using var sha = SHA256.Create(); using var stream = File.OpenRead(path); return Convert.ToHexString(sha.ComputeHash(stream)).ToLowerInvariant(); }
+        private static string DataHash(string data)
+        { using var sha = SHA256.Create(); return Convert.ToHexString(sha.ComputeHash(Encoding.UTF8.GetBytes(data ?? string.Empty))).ToLowerInvariant(); }
         private static ScenarioConfigurationException Error(XElement node, string message) => new ScenarioConfigurationException(message) { ElementPath = node?.Name.LocalName };
     }
 }

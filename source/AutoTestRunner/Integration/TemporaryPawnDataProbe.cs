@@ -96,7 +96,7 @@ namespace LogSyncMod.AutoTest
             {
                 PawnKind = "Colonist", Seed = 101, Childhood = restrictedStory.defName,
                 PawnTemplateXml = snapshot.TemplateXml
-            }, null, Find.CurrentMap.Tile);
+            }, null, Find.CurrentMap, Find.CurrentMap.Center, Find.CurrentMap.Tile);
             objects.Add(replay);
             checks["restricted_backstory_snapshot_replayed"] = replay.story.Childhood == restrictedStory && replay.skills.GetSkill(SkillDefOf.Construction).Level == 7 && replay.skills.skills.All(s => !s.TotallyDisabled && !s.PermanentlyDisabled);
             checks["hediff_replace_keeps_work_unrestricted"] = replay.GetDisabledWorkTypes().Count == 0 && replay.CombinedDisabledWorkTags == WorkTags.None;

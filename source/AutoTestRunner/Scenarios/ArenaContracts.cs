@@ -180,6 +180,7 @@ namespace LogSyncMod.AutoTest.Scenarios
         public List<GroupCombatRoundResult> Attempts { get; set; } = new();
         public List<string> BracketScreenshots { get; set; } = new();
         public List<string> PostBattleScreenshots { get; set; } = new();
+        public List<string> Warnings { get; set; } = new();
         public List<ArenaPreBattleResult> PreBattles { get; set; } = new();
     }
     public sealed class ArenaPreBattleResult
@@ -336,6 +337,23 @@ namespace LogSyncMod.AutoTest.Scenarios
             pool.Remove(winner == Active.Left ? Active.Right : Active.Left);
             scores[winner] = score.Value; lastMatch[winner] = Active.Id;
             Active = null;
+        }
+        public void ResolveTechnical(string winner, string code, string diagnostic)
+        {
+            if (Active == null || winner != Active.Left && winner != Active.Right) throw new InvalidOperationException("Invalid technical advancement");
+            Active.Winner = winner;
+            Active.Score = new ArenaScore { Algorithm = "technicalLoss", IsRankable = true, Value = 50, DamageQuality = "technical" };
+            Active.Warnings.Add(code + ": " + diagnostic);
+            pool.Remove(winner == Active.Left ? Active.Right : Active.Left);
+            scores[winner] = Active.Score.Value;
+            lastMatch[winner] = Active.Id;
+            Active = null;
+        }
+        public void ResolveNoResult(string code, string diagnostic)
+        {
+            if (Active == null) throw new InvalidOperationException("Invalid technical no-result advancement");
+            Active.Warnings.Add(code + ": " + diagnostic);
+            pool.Remove(Active.Left); pool.Remove(Active.Right); Active = null;
         }
     }
 

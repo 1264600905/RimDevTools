@@ -22,9 +22,24 @@ namespace LogSyncMod.AutoTest
                 () => snapshot = TemporaryPawnCapture.Capture(pawn), message => trace("arena.warning.snapshot", message));
             return snapshot;
         }
-        internal static Pawn GenerateSquadPawn(ResolvedSquadMember member, Faction faction, RimWorld.Planet.PlanetTile tile,
+        internal static Pawn GenerateSquadPawn(ResolvedSquadMember member, Faction faction, Map map, IntVec3 spawnCell, RimWorld.Planet.PlanetTile tile,
             bool continueArena = false, Action<string, string> diagnostic = null)
         {
+            if (!string.IsNullOrWhiteSpace(member.CharacterEditorData))
+            {
+                var record = new CharacterLibraryRecord
+                {
+                    Id = member.CharacterRecordId,
+                    Uuid = member.CharacterRecordUuid,
+                    DefName = member.PawnKind,
+                    CharacterEditorData = member.CharacterEditorData,
+                    RequiredMods = new List<string>(member.CharacterRequiredMods),
+                    Fingerprint = "runtime-character-library"
+                };
+                var adapter = CharacterEditorReflectionAdapter.TryCreate();
+                if (!adapter.IsAvailable) throw new InvalidOperationException(adapter.Status + ": Character Editor role cannot be generated");
+                return adapter.Spawn(record, spawnCell, faction, map);
+            }
             Rand.PushState(member.Seed);
             try { return GenerateTemporaryPawn(TemporaryPawnData.Parse(member.PawnTemplateXml), faction, diagnostic, out _, restoreColorState: true, forceConfiguredXenotype: true, restoreMember: member, continueArena: continueArena); }
             finally { Rand.PopState(); }
@@ -114,7 +129,7 @@ namespace LogSyncMod.AutoTest
                 }
                 if (squadRosters.TryGetValue(A(actor, "id"), out var roster))
                 {
-                    var units = members.Select((p, i) => new GroupCombatUnit { Id = A(actor, "id") + "[" + i + "]", Kind = p.kindDef.defName, ConfigurationId = roster.Members[i].ConfigurationId, ConfigurationKey = SquadTemplates.ConfigurationKey(roster.Members[i]),
+                    var units = members.Select((p, i) => new GroupCombatUnit { Id = A(actor, "id") + "[" + i + "]", Kind = p.kindDef.defName, ConfigurationId = roster.Members[i].ConfigurationId, ConfigurationKey = SquadTemplates.ConfigurationKey(roster.Members[i]), CharacterLibraryPath = roster.Members[i].CharacterLibraryPath, CharacterLibraryHash = roster.Members[i].CharacterLibraryHash, CharacterRecordId = roster.Members[i].CharacterRecordId, CharacterRecordUuid = roster.Members[i].CharacterRecordUuid, CharacterGroupId = roster.Members[i].CharacterGroupId, CharacterGroupUuid = roster.Members[i].CharacterGroupUuid, CharacterGroupOrder = roster.Members[i].CharacterGroupOrder,
                         GeneratedSnapshot = GeneratedSnapshots[A(actor, "id") + "[" + i + "]"], InitialSnapshot = GeneratedSnapshots[A(actor, "id") + "[" + i + "]"] }).ToList();
                     string error = null;
                     if (continueArena) ArenaContinuity.TryOptional("roster verification", () => error = SquadTemplates.ValidateUnits(roster, units, A(actor, "id"), message => trace("arena.warning.roster", message)), message => trace("arena.warning.roster", message));

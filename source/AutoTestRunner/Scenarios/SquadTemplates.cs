@@ -62,6 +62,7 @@ namespace LogSyncMod.AutoTest.Scenarios
         public string CharacterGroupUuid { get; set; }
         public int CharacterGroupOrder { get; set; }
         public string CharacterEditorData { get; set; }
+        public string CharacterEditorDataHash { get; set; }
         public List<string> CharacterRequiredMods { get; set; } = new();
     }
     public sealed class SquadMakerInfo

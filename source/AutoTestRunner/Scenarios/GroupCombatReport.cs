@@ -21,6 +21,8 @@ namespace LogSyncMod.AutoTest.Scenarios
             {
                 text.AppendLine("## " + E(round.Name) + " — " + round.CaseId).AppendLine();
                 text.AppendLine("测试定义：`" + round.TestDefName + "`；种子：" + round.Seed + "；交换站位：" + round.Swapped + "；模拟秒：" + N(round.SimulatedSeconds) + "；终止：" + round.EndReason + "；执行：" + round.ExecutionStatus + "；测量质量：" + round.MeasurementQuality + "；清理：" + round.CleanupComplete).AppendLine();
+                if (!string.IsNullOrWhiteSpace(round.TechnicalDecision)) text.AppendLine("技术结算：" + E(round.TechnicalDecision)).AppendLine();
+                foreach (var skipped in round.SkippedMembers ?? Enumerable.Empty<string>()) text.AppendLine("- 跳过成员：" + E(skipped));
                 text.AppendLine("地图：" + round.MapId + "，普通主地图：" + !round.IsPocketMap + "，生成器：" + round.GeneratorDef + "，" + round.Environment).AppendLine();
                 if (round.ResolvedRosters?.Count > 0)
                 {
@@ -33,7 +35,7 @@ namespace LogSyncMod.AutoTest.Scenarios
                 foreach (var team in round.Teams) text.AppendLine("| " + E(team.Name) + " | " + team.Outcome + " | " + string.Join("/", team.Initial, team.Joined, team.Standing, team.Downed, team.Dead, team.Escaped, team.Removed) + " | " + N(team.EnemyDamage) + " | " + N(team.Dps) + "/" + N(team.MeanOutput) + " | " + N(team.DamageTaken) + "/" + N(team.MeanDamageTaken) + " | " + D(team.Damage) + " | " + D(team.DpsDistribution) + " | " + D(team.Taken) + " |");
                 text.AppendLine().AppendLine("### 全部参战单位").AppendLine();
                 text.AppendLine("| 单位 ID / 原生 ID | 队伍 | 编组 / PawnKind | 名称 | 结局状态 | 出生坐标 | 对敌伤害 | 存活 ticks / DPS | 承伤 | 友伤 / 自伤 |").AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
-                foreach (var u in round.Units) text.AppendLine("| " + u.Id + " / " + u.NativeId + " | " + u.Team + " | " + u.Group + " / " + u.Kind + " | " + E(u.Name) + " | " + u.State + " | " + u.X + "," + u.Z + " | " + N(u.EnemyDamage) + " | " + u.AliveTicks + " / " + N(u.Dps) + " | " + N(u.DamageTaken) + " | " + N(u.FriendlyDamage) + " / " + N(u.SelfDamage) + " |");
+                foreach (var u in round.Units) text.AppendLine("| " + u.Id + " / " + u.NativeId + " | " + u.Team + " | " + u.Group + " / " + u.Kind + " | " + E(u.Name) + " | " + u.State + " | " + u.X + "," + u.Z + " | " + N(u.EnemyDamage) + " | " + u.AliveTicks + " / " + N(u.Dps) + " | " + N(u.DamageTaken) + " | " + N(u.FriendlyDamage) + " / " + N(u.SelfDamage) + " | " + E(u.CharacterRecordId) + " |");
                 text.AppendLine().AppendLine("### 伤害矩阵").AppendLine().AppendLine("| 来源 | 受击方 | 通道 | 引擎结算量 | 事件数 |").AppendLine("| --- | --- | --- | --- | --- |");
                 foreach (var cell in round.Matrix) text.AppendLine("| " + cell.Source + " | " + cell.Victim + " | " + cell.Channel + " | " + N(cell.Amount) + " | " + cell.Events + " |");
                 text.AppendLine().AppendLine("累计事件 " + round.TotalEvents + "；保留明细 " + round.Events.Count + "；未保留明细 " + round.DroppedDetailEvents + "（不影响累计值）。").AppendLine();

@@ -27,6 +27,15 @@ namespace LogSyncMod.AutoTest.Scenarios
         public string GroupName { get; set; }
         public string ConfigurationId { get; set; }
         public string ConfigurationKey { get; set; }
+        public string CharacterLibraryPath { get; set; }
+        public string CharacterLibraryHash { get; set; }
+        public string CharacterRecordId { get; set; }
+        public string CharacterRecordUuid { get; set; }
+        public string CharacterGroupId { get; set; }
+        public string CharacterGroupUuid { get; set; }
+        public int CharacterGroupOrder { get; set; }
+        public string CharacterEditorDataHash { get; set; }
+        public List<string> CharacterRequiredMods { get; set; } = new();
         public string Kind { get; set; }
         public string KindLabel { get; set; }
         public string Name { get; set; }
@@ -157,6 +166,9 @@ namespace LogSyncMod.AutoTest.Scenarios
         public bool RequireCompleteAttribution { get; set; }
         public List<string> MeasurementLimits { get; set; } = new List<string>();
         public List<string> Diagnostics { get; set; } = new List<string>();
+        public List<string> SkippedMembers { get; set; } = new List<string>();
+        public string TechnicalDecision { get; set; }
+        public string TechnicalWinner { get; set; }
         public List<GroupCombatUnit> Units { get; set; } = new List<GroupCombatUnit>();
         public List<GroupCombatTeamResult> Teams { get; set; } = new List<GroupCombatTeamResult>();
         public List<GroupCombatMatrixCell> Matrix { get; set; } = new List<GroupCombatMatrixCell>();

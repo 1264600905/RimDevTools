@@ -27,6 +27,7 @@ namespace LogSyncMod.AutoTest
         private readonly Dictionary<string, Faction> teams = new Dictionary<string, Faction>();
         private readonly HashSet<Thing> owned = new HashSet<Thing>();
         private readonly Dictionary<string, object> references = new Dictionary<string, object>();
+        internal readonly List<string> SkippedMembers = new List<string>();
         private AutoTestPocketMapHandle handle;
         private Map groupMap;
         private Ability casting;
@@ -115,11 +116,23 @@ namespace LogSyncMod.AutoTest
             var count = actor.Name == "PawnGroup" ? I(actor, "count", 1) : 1;
             for (var n = 0; n < count; n++)
             {
+                var offset = actor.Name == "PawnGroup" ? PawnGroupFormation.Offset(actor, n, currentDefinition.CaseType == "GroupCombat") : (x: 0, z: 0);
+                var cell = new IntVec3(I(actor, "x", I(actor, "originX", 20)) + offset.x, 0, I(actor, "z", I(actor, "originZ", 20)) + offset.z);
+                if (!cell.InBounds(Map) || !cell.Standable(Map)) throw new ScenarioConfigurationException("Actor cell unavailable: " + id + " " + cell);
                 Thing thing;
                 if ((actor.Name == "PawnGroup" || actor.Name == "Pawn") && squadRosters.TryGetValue(id, out var squad))
                 {
-                    thing = GenerateSquadPawn(squad.Members[n], teams[A(actor, "team")], Map.Tile, continueArena, trace);
-                    owned.Add(thing);
+                    try
+                    {
+                        thing = GenerateSquadPawn(squad.Members[n], teams[A(actor, "team")], Map, cell, Map.Tile, continueArena, trace);
+                        owned.Add(thing);
+                    }
+                    catch (Exception ex) when (continueArena)
+                    {
+                        SkippedMembers.Add(id + "[" + n + "]: " + ex.Message);
+                        trace("arena.warning.member_skipped", id + "[" + n + "]: " + ex.Message);
+                        continue;
+                    }
                 }
                 else if (actor.Name == "Pawn" || actor.Name == "PawnGroup" || actor.Name == "Corpse") thing = GeneratePawn(actor);
                 else
@@ -134,11 +147,9 @@ namespace LogSyncMod.AutoTest
                     ApplyColor(thing, A(actor, "color"));
                     if (actor.Attribute("growth") != null) SetPlantGrowth(thing, (float)ScenarioLoader.D(actor, "growth"));
                 }
-                var offset = actor.Name == "PawnGroup" ? PawnGroupFormation.Offset(actor, n, currentDefinition.CaseType == "GroupCombat") : (x: 0, z: 0);
-                var cell = new IntVec3(I(actor, "x", I(actor, "originX", 20)) + offset.x, 0, I(actor, "z", I(actor, "originZ", 20)) + offset.z);
-                if (!cell.InBounds(Map) || !cell.Standable(Map)) throw new ScenarioConfigurationException("Actor cell unavailable: " + id + " " + cell);
                 if (viewStudio != null && GenAdj.OccupiedRect(cell, ParseRotation(A(actor, "rotation", "North")), thing.def.Size).Cells.Any(c => !SceneCells.Contains(c))) throw new ScenarioConfigurationException("Actor footprint lies outside the studio: " + id);
-                if (A(actor, "spawn", "true") == "true") GenSpawn.Spawn(thing, cell, Map, ParseRotation(A(actor, "rotation", "North")), WipeMode.Vanish);
+                if (A(actor, "spawn", "true") == "true" && !thing.Spawned) GenSpawn.Spawn(thing, cell, Map, ParseRotation(A(actor, "rotation", "North")), WipeMode.Vanish);
+                if (thing.Spawned && (thing.Map != Map || thing.Position != cell)) throw new ScenarioConfigurationException("Generated pawn was not placed at its frozen formation cell: " + id);
                 if (actor.Name == "Corpse")
                 {
                     var pawn = (Pawn)thing;

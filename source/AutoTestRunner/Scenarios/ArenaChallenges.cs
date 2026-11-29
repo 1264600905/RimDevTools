@@ -11,6 +11,8 @@ namespace LogSyncMod.AutoTest.Scenarios
         string Champion { get; }
         ArenaMatch Next();
         void Resolve(string winner, ArenaScore score);
+        void ResolveTechnical(string winner, string code, string diagnostic);
+        void ResolveNoResult(string code, string diagnostic);
     }
 
     public sealed class ArenaGrowth
@@ -234,6 +236,22 @@ namespace LogSyncMod.AutoTest.Scenarios
                 if (next == null) { pair.LimitReason = "maxValue"; Complete("limitReached"); }
                 else { value = next.Value; level++; Active = null; }
             }
+        }
+        public void ResolveTechnical(string winner, string code, string diagnostic)
+        {
+            if (Active == null || winner != Active.Left && winner != Active.Right) throw new InvalidOperationException("Invalid technical advancement");
+            Active.Winner = winner; Active.Score = new ArenaScore { Algorithm = "technicalLoss", IsRankable = true, Value = 50, DamageQuality = "technical" };
+            Active.Warnings.Add(code + ": " + diagnostic);
+            var pair = tournament.Challenges[pairIndex];
+            if (winner == pair.Challenger) { pair.WinningValue = value; Complete("won"); }
+            else if (tournament.Input.Format == "bossRoundRobin") Complete("lost");
+            else { var next = ArenaChallengeRules.NextValue(tournament.Input.Growth, value); if (next == null) { pair.LimitReason = "technicalLoss"; Complete("limitReached"); } else { value = next.Value; level++; Active = null; } }
+        }
+        public void ResolveNoResult(string code, string diagnostic)
+        {
+            if (Active == null) throw new InvalidOperationException("Invalid technical no-result advancement");
+            Active.Warnings.Add(code + ": " + diagnostic);
+            Complete("technicalNoResult");
         }
         public void ResolveDraw()
         {

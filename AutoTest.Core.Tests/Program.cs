@@ -46,6 +46,7 @@ internal sealed class CoreTestSuite
         ArenaWorkbenchTests.Run(Assert);
         CharacterLibraryTests.Run(Assert);
         CharacterLibraryCatalogTests.Run(Assert);
+        CombatContinuationPolicyTests.Run(Assert);
         ArenaPresetWorkflowTests.Run(Assert);
         ArenaIdentityModeTests.Run(Assert);
         ArenaContinuityTests.Run(Assert);

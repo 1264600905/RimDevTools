@@ -36,6 +36,7 @@ namespace LogSyncMod.AutoTest
         private static void BeginFight(string runId, string artifacts, GroupCombatRoundInput fight, Action<GroupCombatRoundResult> callback, ArenaTournamentInput tournament, Action changed, int captureIndex)
         {
             if (Busy || GroupCombatDamageCapture.ProbeActive) throw new InvalidOperationException("Another fight/probe owns the native context");
+            ArenaHealthIndicators.Reset();
             completed = callback ?? throw new ArgumentNullException(nameof(callback)); stateChanged = changed;
             arenaEndRule = tournament == null ? null : new ArenaEndRule(tournament.ConfirmationTicks);
             arenaInput = tournament;
@@ -342,12 +343,27 @@ namespace LogSyncMod.AutoTest
                     if (configurationId != null) group += ":configuration:" + configurationId;
                     var configurationName = configurationId == null ? null : squad.Id == configurationId ? configurationId : squad.Id + "/" + configurationId;
                     var typeLabel = pawn.kindDef.LabelCap.ToString();
-                    roster.Add(new GroupCombatUnit { Id = id, NativeId = pawn.GetUniqueLoadID(), Team = team, Group = group, GroupName = configurationName ?? actorId, ConfigurationId = configurationId, ConfigurationKey = squad?.Members.Count > i ? SquadTemplates.ConfigurationKey(squad.Members[i]) : null, Kind = pawn.kindDef.defName, KindLabel = typeLabel, GeneratedSnapshot = backend.GeneratedSnapshots[id], InitialSnapshot = snapshot == null ? null : TemporaryPawnData.Serialize(snapshot), Name = pawn.LabelShort, X = pawn.Position.x, Z = pawn.Position.z });
+                    var member = squad?.Members.Count > i ? squad.Members[i] : null;
+                    roster.Add(new GroupCombatUnit { Id = id, NativeId = pawn.GetUniqueLoadID(), Team = team, Group = group, GroupName = configurationName ?? actorId, ConfigurationId = configurationId, ConfigurationKey = member == null ? null : SquadTemplates.ConfigurationKey(member), CharacterLibraryPath = member?.CharacterLibraryPath, CharacterLibraryHash = member?.CharacterLibraryHash, CharacterRecordId = member?.CharacterRecordId, CharacterRecordUuid = member?.CharacterRecordUuid, CharacterGroupId = member?.CharacterGroupId, CharacterGroupUuid = member?.CharacterGroupUuid, CharacterGroupOrder = member?.CharacterGroupOrder ?? 0, Kind = pawn.kindDef.defName, KindLabel = typeLabel, GeneratedSnapshot = backend.GeneratedSnapshots[id], InitialSnapshot = snapshot == null ? null : TemporaryPawnData.Serialize(snapshot), Name = pawn.LabelShort, X = pawn.Position.x, Z = pawn.Position.z });
                 }
+            }
+            var teamIds = c.Element("Teams").Elements("Team").Select(t => ScenarioLoader.A(t, "id")).ToList();
+            var generatedByTeam = teamIds.ToDictionary(id => id, id => roster.Count(unit => unit.Team == id), StringComparer.Ordinal);
+            if (generatedByTeam.Values.Any(count => count == 0))
+            {
+                var decision = CombatContinuationPolicy.AfterGeneration(generatedByTeam[teamIds[0]], generatedByTeam[teamIds[1]], teamIds[0], teamIds[1]);
+                current.TechnicalDecision = decision.Outcome.ToString();
+                current.Diagnostics.Add("technical_continuation: " + decision.Code + "; responsibleTeam=" + decision.ResponsibleTeam);
+                current.Teams = teamIds.Select(id => new GroupCombatTeamResult { Id = id, Name = c.Element("Teams").Elements("Team").First(t => ScenarioLoader.A(t, "id") == id).Attribute("name")?.Value ?? id, Initial = generatedByTeam[id], Alive = generatedByTeam[id], Standing = generatedByTeam[id], Outcome = decision.ResponsibleTeam == id ? "loss" : decision.Outcome == CombatContinuationOutcome.TechnicalLoss ? "win" : "draw" }).ToList();
+                current.ExecutionStatus = "completed";
+                current.EndReason = decision.Outcome == CombatContinuationOutcome.TechnicalLoss ? "technicalLoss" : "technicalNoResult";
+                Freeze("completed", current.EndReason, null);
+                return;
             }
             ledger = new GroupCombatLedger(roster, c.Element("Teams").Elements("Team").Select(t => new KeyValuePair<string, string>(ScenarioLoader.A(t, "id"), ScenarioLoader.A(t, "name", ScenarioLoader.A(t, "id")))), ScenarioLoader.I(settings.Element("Metrics"), "detailLimit", 10000));
             SyncUnitNames();
             current.Preparation = backend.PreparationRecords;
+            current.SkippedMembers = backend.SkippedMembers.ToList();
             if (arenaMaintenance != null)
                 arenaMaintenance.Result.InitialRevivalUses = pawns.Values.Sum(p => p.health.hediffSet.hediffs.OfType<Hediff_DeathRefusal>().Sum(h => h.UsesLeft));
             endRule = new GroupCombatEndRule(ScenarioLoader.I(settings.Element("End"), "confirmationTicks", 300));
@@ -458,6 +474,7 @@ namespace LogSyncMod.AutoTest
             sample.StudioIsolation = current.StudioIsolation;
             sample.ScreenshotWidth = current.ScreenshotWidth; sample.ScreenshotHeight = current.ScreenshotHeight;
             sample.Diagnostics.AddRange(current.Diagnostics); sample.Screenshots = current.Screenshots; sample.ExecutionStatus = current.ExecutionStatus;
+            sample.SkippedMembers = current.SkippedMembers?.ToList() ?? new List<string>(); sample.TechnicalDecision = current.TechnicalDecision; sample.TechnicalWinner = current.TechnicalWinner;
             sample.CameraScreenshots = current.CameraScreenshots;
             sample.MeasurementLimits.Add("Main metric is native DamageResult.totalDamageDealt for Pawn damage, not raw weapon damage or capped absolute health loss.");
             sample.MeasurementLimits.Add("Direct Hediff edits, bleeding and damage bypassing Thing.TakeDamage are not attributed; no last-attacker inference. Native CompShield fully absorbed input is a separate shield channel, never main DPS. Other shield implementations have unknown absorbed quantity. Armor/item and building channels remain separate.");
@@ -540,6 +557,7 @@ namespace LogSyncMod.AutoTest
 
         private static void FinishRound()
         {
+            ArenaHealthIndicators.Reset();
             Trace("group.overlay_cache", JsonSerializer.Serialize(GroupCombatOverlay.CacheStatus));
             CombatStartupProbe.Stop();
             if (ShowingSettlement) Trace("group.settlement", "realSeconds=" + (Time.realtimeSinceStartup - settlementStartedRealtime).ToString("F3", CultureInfo.InvariantCulture) + "; simulationTicks=" + (Find.TickManager.TicksGame - settlementStartTick));

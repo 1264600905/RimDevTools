@@ -83,8 +83,18 @@ namespace LogSyncMod.AutoTest
             waiting = false; report.Rounds.Add(result);
             if (result.ExecutionStatus != "completed" || !result.CleanupComplete)
             {
-                report.Status = result.ExecutionStatus == "cancelled" ? "cancelled" : "error";
-                report.Error ??= result.Error ?? "Group combat execution or cleanup failed"; pending.Clear();
+                if (result.ExecutionStatus == "cancelled")
+                {
+                    report.Status = "cancelled";
+                    report.Error ??= result.Error ?? "Group combat execution cancelled";
+                    pending.Clear();
+                }
+                else
+                {
+                    result.TechnicalDecision = "TechnicalNoResult";
+                    result.Diagnostics.Add("technical_continuation: battle failure isolated; subsequent rounds remain scheduled");
+                    report.Error ??= result.Error ?? "Group combat execution or cleanup failed";
+                }
             }
             Write();
         }
@@ -103,13 +113,21 @@ namespace LogSyncMod.AutoTest
                     var cacheKey = round.CaseId.Substring(0, round.CaseId.LastIndexOf("/round-", StringComparison.Ordinal)) + ":" + round.Seed + ":" + ScenarioLoader.A(actor, "id");
                     if (!squadCache.TryGetValue(cacheKey, out var roster))
                     {
-                        roster = template == null ? SquadGeneration.ResolveActor(ScenarioLoader.A(actor, "id"), actor, null,
+                        var characterMembers = actor.Attribute("characterGroup") != null || actor.Attribute("project") != null
+                            ? CharacterLibraryRosterResolver.ResolvePawnGroup(actor, round.Source)
+                            : actor.Attribute("template") != null && !string.IsNullOrWhiteSpace(ScenarioLoader.A(actor, "project"))
+                                ? CharacterLibraryRosterResolver.ResolvePawnGroup(actor, round.Source)
+                                : new List<CharacterLibraryRosterMember>();
+                        roster = characterMembers.Count > 0 ? new ResolvedCombatRoster { Id = ScenarioLoader.A(actor, "id"), Mode = "count", CostMode = "pawnKind" } : template == null ? SquadGeneration.ResolveActor(ScenarioLoader.A(actor, "id"), actor, null,
                             actor.Attribute("combatPowerBudget") == null ? null : CombatRoster.Positive(ScenarioLoader.A(actor, "combatPowerBudget")),
                             ScenarioLoader.I(actor, "count", 1), ScenarioLoader.A(actor, "costMode", "pawnKind"), round.Seed)
                             : SquadGeneration.Resolve(ScenarioLoader.A(actor, "id"), template,
                             actor.Attribute("combatPowerBudget") == null ? null : CombatRoster.Positive(ScenarioLoader.A(actor, "combatPowerBudget")),
                             ScenarioLoader.I(actor, "count", 1), ScenarioLoader.A(actor, "costMode", "pawnKind"),
                             SquadTemplates.MemberSeed(round.Seed, ScenarioLoader.A(actor, "id"), 0), Find.CurrentMap.Tile);
+                        if (characterMembers.Count == 1 && characterMembers[0].GroupId == null)
+                            characterMembers = CharacterLibraryRosterResolver.RepeatTemplate(characterMembers[0], ScenarioLoader.I(actor, "count", 1));
+                        if (characterMembers.Count > 0) CharacterLibraryRosterResolver.ApplyToRoster(roster, characterMembers);
                         squadCache.Add(cacheKey, roster);
                     }
                     roster.Team = ScenarioLoader.A(actor, "team"); roster.Source = round.Source; roster.DisplayName = template?.Id ?? ScenarioLoader.A(actor, "id");
@@ -130,7 +148,7 @@ namespace LogSyncMod.AutoTest
         private static void Finish()
         {
             if (report == null || report.CompletedAtUtc != null) return;
-            report.Status = report.Status == "cancelled" ? "cancelled" : report.Error != null || report.Rounds.Count != report.PlannedRounds.Count ? "error" : "completed";
+            report.Status = report.Status == "cancelled" ? "cancelled" : report.Rounds.Count != report.PlannedRounds.Count ? "error" : "completed";
             report.CompletedAtUtc = DateTime.UtcNow.ToString("O");
             try { Write(); }
             finally

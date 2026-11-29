@@ -109,7 +109,7 @@ namespace LogSyncMod.AutoTest.Scenarios
                     }
                 foreach (var actor in copy.Element("Actors").Elements().ToList())
                     {
-                        if (actor.Attribute("template") == null || actor.Attribute("project") != null || actor.Attribute("characterGroup") != null) continue;
+                        if (actor.Attribute("template") == null || actor.Attribute("characterGroup") != null || actor.Attribute("project") == null && !templates.ContainsKey(A(actor, "template"))) continue;
                         var combined = Merge(Expand(A(actor, "template"), new HashSet<string>()), actor);
                         combined.Name = actor.Name;
                         combined.Attribute("extends")?.Remove();
@@ -121,7 +121,10 @@ namespace LogSyncMod.AutoTest.Scenarios
                         var xml = instance.Value;
                 ValidateTree(xml, input.Path);
                 foreach (var actor in xml.Element("Actors")?.Elements("PawnGroup") ?? Enumerable.Empty<XElement>())
-                    if (actor.Attribute("project") != null || actor.Attribute("characterGroup") != null) CharacterLibraryRosterResolver.ValidatePawnGroup(actor, input.Path);
+                {
+                    var characterTemplate = actor.Attribute("template") != null && !templates.ContainsKey(A(actor, "template"));
+                    if (characterTemplate || actor.Attribute("project") != null || actor.Attribute("characterGroup") != null) CharacterLibraryRosterResolver.ValidatePawnGroup(actor, input.Path);
+                }
                         xml.SetAttributeValue("packageId", A(root, "packageId", "ludeon.rimworld"));
                         ValidateCase(xml, input.Path, groupCombat);
                         plan.Cases.Add(new ScenarioCase { Name = A(node, "name", name), TestDefName = name, CaseId = name + "/" + instance.Key + "/1", Source = location, InputHash = input.Sha256, PackageId = A(root, "packageId", "ludeon.rimworld"), Xml = xml.ToString(SaveOptions.DisableFormatting), SourceLocations = xml.DescendantsAndSelf().ToDictionary(ElementKey, e => Location(e, input.Path)), CaseType = A(xml, "caseType", "ExternalScenario"), CoverageMode = A(xml.Element("Coverage"), "mode", "supplement"), Coverage = ParseCoverage(xml, input.Path), SelectionTargets = (xml.Element("Targets")?.Elements("Def") ?? Enumerable.Empty<XElement>()).Select(t => new ScenarioCoverageTarget { PackageId = A(root, "packageId", "ludeon.rimworld"), DefType = A(t, "defType"), DefName = A(t, "defName"), CaseType = A(xml, "caseType", "ExternalScenario") }).ToList() });

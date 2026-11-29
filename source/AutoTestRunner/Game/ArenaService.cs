@@ -338,6 +338,15 @@ namespace LogSyncMod.AutoTest
                 }
                 else
                 {
+                    if (entrant.CharacterLibraryMembers != null && entrant.CharacterLibraryMembers.Count > 0)
+                    {
+                        roster = new ResolvedCombatRoster { Id = entrant.Id, Mode = "count", RequestedBudget = null, CostMode = costMode, DisplayName = entrant.Name ?? entrant.Id };
+                        var members = entrant.CharacterLibraryMembers;
+                        if (members.Count == 1 && members[0].GroupId == null) members = CharacterLibraryRosterResolver.RepeatTemplate(members[0], entrant.Count ?? input.Count);
+                        CharacterLibraryRosterResolver.ApplyToRoster(roster, members);
+                    }
+                    else
+                    {
                     var kind = DefDatabase<PawnKindDef>.GetNamedSilentFail(entrant.PawnKind);
                     if (kind == null) throw new ScenarioConfigurationException("Unknown loaded PawnKind: " + entrant.PawnKind, "COMBAT_POWER_INVALID");
                     if (entrant.Xenotype != null && (!ModsConfig.BiotechActive || !kind.RaceProps.Humanlike
@@ -347,6 +356,7 @@ namespace LogSyncMod.AutoTest
                     if (entrant.Xenotype != null) config.Add(new System.Xml.Linq.XElement("Xenotype", new System.Xml.Linq.XAttribute("def", entrant.Xenotype)));
                     roster = SquadGeneration.ResolveActor(entrant.Id, config, null, budget, entrant.Count ?? input.Count, costMode, input.Seed, Warn);
                     roster.DisplayName = entrant.Name ?? kind.LabelCap.ToString(); roster.CostMode = costMode;
+                    }
                 }
                 roster.Source = input.Source;
                 tournament.Rosters.Add(roster);
@@ -364,8 +374,22 @@ namespace LogSyncMod.AutoTest
         {
             waiting = false; match.Attempts.Add(result);
             match.BracketScreenshots.AddRange(result.Screenshots.Where(p => p.EndsWith("_bracket.png", StringComparison.Ordinal)));
-            if (cancel || result.ExecutionStatus != "completed" || !result.CleanupComplete)
-            { report.Status = cancel ? "cancelled" : "error"; report.Error ??= result.Error ?? "Battle execution/cleanup failed"; Write(); return; }
+            if (cancel)
+            { report.Status = "cancelled"; report.Error ??= result.Error ?? "Battle execution cancelled"; Write(); return; }
+            if (result.ExecutionStatus != "completed" || !result.CleanupComplete)
+            {
+                var technicalWinner = result.Teams.SingleOrDefault(team => team.Outcome == "win");
+                if (technicalWinner != null)
+                {
+                    var winnerId = technicalWinner.Id == "A" ? match.Left : match.Right;
+                    scheduler.ResolveTechnical(winnerId, "BATTLE_TECHNICAL_LOSS", result.Error ?? "battle execution failed");
+                }
+                else scheduler.ResolveNoResult("BATTLE_TECHNICAL_NO_RESULT", result.Error ?? "battle execution failed");
+                result.TechnicalDecision = technicalWinner == null ? "TechnicalNoResult" : "TechnicalLoss";
+                match = null;
+                Write();
+                return;
+            }
             var winner = result.Teams.SingleOrDefault(t => t.Outcome == "win");
             var completedMatch = match;
             if (winner == null)
