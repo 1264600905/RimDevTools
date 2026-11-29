@@ -1,0 +1,69 @@
+using LogSyncMod.AutoTest.Scenarios;
+
+internal static class CharacterLibraryTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "LogSyncCharacterLibraryTests", Guid.NewGuid().ToString("N"));
+        var path = CharacterLibraryFile.PathForDirectory(root);
+        try
+        {
+            var store = new CharacterLibraryStore(path);
+            check(store.Document.Characters.Count == 0 && !File.Exists(path), "opening a missing character library does not initialize it");
+
+            var first = store.AddTemplate(Record("Milira_Colonist", "alpha"));
+            var duplicate = store.AddTemplate(Record("Milira_Colonist", "alpha"));
+            check(first.Id.StartsWith("Milira_Colonist_", StringComparison.Ordinal) && first.Uuid.Length == 32,
+                "character templates receive readable stable IDs and UUIDs");
+            check(ReferenceEquals(first, duplicate) && store.Document.Characters.Count == 1,
+                "template export deduplicates identical Character Editor fingerprints");
+
+            var loaded = CharacterLibraryCodec.Read(path);
+            check(loaded.Characters.Single().CharacterEditorData == "alpha" && loaded.Characters.Single().RequiredMods.SequenceEqual(new[] { "milira" }),
+                "character library XML round-trips source data and required mods");
+
+            var invalid = CharacterLibraryCodec.Serialize(loaded).Replace("uuid=\"" + first.Uuid + "\"", "uuid=\"duplicate\"");
+            File.WriteAllText(path, invalid);
+            check(CharacterLibraryCodec.Read(path).Characters.Count == 1, "valid library remains readable after an unrelated identity value changes");
+
+            var duplicateIds = new CharacterLibraryDocument { Characters = new List<CharacterLibraryRecord> { Record("One", "one"), Record("Two", "two") } };
+            duplicateIds.Characters[0].Uuid = "same";
+            duplicateIds.Characters[1].Uuid = "same";
+            duplicateIds.Characters[0].Id = "One_same";
+            duplicateIds.Characters[1].Id = "Two_same";
+            check(Throws<InvalidDataException>(() => CharacterLibraryCodec.Serialize(duplicateIds)),
+                "duplicate UUIDs block character library serialization");
+
+            File.WriteAllText(path, "<CharacterLibrary schemaVersion='999' />");
+            check(Throws<InvalidDataException>(() => new CharacterLibraryStore(path)),
+                "invalid library schema is rejected without replacing the source file");
+            check(File.ReadAllText(path).Contains("schemaVersion='999'"), "invalid library source is preserved");
+
+            check(CharacterLibraryFile.ReadableId("../unsafe", "uuid") == "unsafe_uuid",
+                "readable character IDs normalize unsafe DefName characters");
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    private static CharacterLibraryRecord Record(string defName, string data)
+    {
+        var record = new CharacterLibraryRecord
+        {
+            DefName = defName, CharacterEditorData = data, RaceDefName = "Human", PawnKindDefName = "Colonist",
+            SourceMod = "milira", RequiredMods = new List<string> { "milira" }, CapturedUtc = DateTime.UtcNow.ToString("O")
+        };
+        record.Uuid = CharacterLibraryFile.NewUuid();
+        record.Id = CharacterLibraryFile.ReadableId(defName, record.Uuid);
+        record.Fingerprint = CharacterLibraryCodec.Fingerprint(record);
+        return record;
+    }
+
+    private static bool Throws<T>(Action action) where T : Exception
+    {
+        try { action(); return false; }
+        catch (T) { return true; }
+    }
+}

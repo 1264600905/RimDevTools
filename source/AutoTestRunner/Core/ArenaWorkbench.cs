@@ -17,7 +17,10 @@ namespace LogSyncMod.AutoTest
         public string Name { get; set; } = "新角色组";
         public int Count { get; set; } = 1;
         public string PawnXml { get; set; } = "<PawnTemplate id='pawn'><basePawnKind>Colonist</basePawnKind></PawnTemplate>";
+        public string CharacterLibraryId { get; set; }
+        public string CharacterLibraryProjectPath { get; set; }
         public XElement Read() => ArenaWorkbench.ReadXml(PawnXml);
+        public bool IsCharacterLibraryReference => !string.IsNullOrWhiteSpace(CharacterLibraryId);
     }
 
     public sealed class ArenaWorkbenchTeam
