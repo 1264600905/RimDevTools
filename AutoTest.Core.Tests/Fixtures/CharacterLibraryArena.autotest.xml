@@ -1,0 +1,15 @@
+<ArenaSuite schemaVersion="1" id="character-library-arena" gameVersion="1.7">
+  <Tournament id="character-library" name="Character Library Arena" seed="12345">
+    <testDefName>CharacterLibrary_Arena</testDefName>
+    <Scene type="mainMap" generatorDef="LogSync_AutoTestStudioMap" sizeX="100" sizeZ="100" revealFog="all">
+      <Environment weather="Clear" temperature="21" roof="none" naturalSun="true" />
+    </Scene>
+    <Roster mode="count" count="1" />
+    <Entrants>
+      <Entrant id="character-team" template="Colonist_ce274b1f802545cbbcb4de162817bc7c" project="D:/RimworldProject/环世界日志同步mod" count="3" />
+      <Entrant id="native-team" pawnKind="Wolf_Timber" count="3" />
+    </Entrants>
+    <Battle timeSpeed="superfast" durationSeconds="180" timeoutRealSeconds="300" confirmationTicks="120" />
+    <Output width="1920" height="1080" />
+  </Tournament>
+</ArenaSuite>

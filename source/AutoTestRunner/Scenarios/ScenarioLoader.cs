@@ -109,7 +109,7 @@ namespace LogSyncMod.AutoTest.Scenarios
                     }
                 foreach (var actor in copy.Element("Actors").Elements().ToList())
                     {
-                        if (actor.Attribute("template") == null || actor.Attribute("characterGroup") != null || actor.Attribute("project") == null && !templates.ContainsKey(A(actor, "template"))) continue;
+                        if (actor.Attribute("template") == null || actor.Attribute("characterGroup") != null || actor.Attribute("project") != null || !templates.ContainsKey(A(actor, "template"))) continue;
                         var combined = Merge(Expand(A(actor, "template"), new HashSet<string>()), actor);
                         combined.Name = actor.Name;
                         combined.Attribute("extends")?.Remove();

@@ -1,0 +1,20 @@
+<TestSuite schemaVersion="1" id="character-library-group" gameVersion="1.7">
+  <Case id="character-library" kind="groupCombat" name="Character Library Group Combat" timeoutRealSeconds="600">
+    <testDefName>CharacterLibrary_GroupCombat</testDefName>
+    <Scene type="mainMap" sizeX="100" sizeZ="100" revealFog="all" generatorDef="LogSync_AutoTestStudioMap" />
+    <Teams>
+      <Team id="A" name="Character template team" />
+      <Team id="B" name="Character group team" />
+    </Teams>
+    <Actors>
+      <PawnGroup id="template-team" team="A" template="Colonist_ce274b1f802545cbbcb4de162817bc7c" project="D:/RimworldProject/环世界日志同步mod" count="3" originX="15" originZ="45" formation="grid" columns="3" spacing="2" />
+      <PawnGroup id="group-team" team="B" characterGroup="新战斗组_a28f4338f9b34484841eb5839274696f" project="D:/RimworldProject/环世界日志同步mod" count="1" originX="75" originZ="45" formation="grid" columns="3" spacing="2" />
+    </Actors>
+    <GroupCombat aiPolicy="assaultColony" durationSeconds="180" timeSpeed="fast">
+      <End confirmationTicks="120" />
+      <Metrics detailLimit="10000" requireCompleteAttribution="false" />
+      <Overlay enabled="true" teamInfo="compact" />
+    </GroupCombat>
+    <Steps />
+  </Case>
+</TestSuite>

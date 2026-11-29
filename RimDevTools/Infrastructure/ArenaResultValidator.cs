@@ -69,6 +69,17 @@ public static class ArenaResultValidator
                     if (squadError != null) return squadError;
                     continue;
                 }
+                if (e.CharacterLibraryMembers != null && e.CharacterLibraryMembers.Count > 0)
+                {
+                    var expectedMembers = e.CharacterLibraryMembers;
+                    if (r == null || !r.IsCharacterLibraryRoster) return "角色库参赛 roster 快照缺失";
+                    var expectedCount = expectedMembers.Count == 1 && e.CharacterTemplate != null ? (e.Count ?? input.Count) : expectedMembers.Count;
+                    var repeated = expectedMembers.Count == 1 && e.CharacterTemplate != null ? CharacterLibraryRosterResolver.RepeatTemplate(expectedMembers[0], expectedCount) : expectedMembers;
+                    if (r.ResolvedCount != expectedCount || r.CharacterLibraryMembers.Count != expectedCount
+                        || r.CharacterLibraryPath != repeated[0].LibraryPath || r.CharacterLibraryHash != repeated[0].LibraryHash
+                        || !r.CharacterLibraryMembers.Select(member => member.RecordUuid).SequenceEqual(repeated.Select(member => member.RecordUuid))) return "角色库参赛名单与冻结记录 UUID、人数或清单哈希不符";
+                    continue;
+                }
                 if (r == null || r.PawnKind != e.PawnKind || r.UnitCombatPower <= 0 || r.Mode != ArenaChallengeRules.RosterMode(input, e) || r.RequestedBudget != budget || r.ResolvedCount < 1 || r.ResolvedCount > CombatRoster.MaxTeamMembers) return "配兵身份或 combatPower 快照无效";
                 if (e.CostMode != null && r.CostMode != e.CostMode) return "参赛者独立成本口径与冻结名单不符";
                 var config = new System.Xml.Linq.XElement("PawnTemplate", new System.Xml.Linq.XElement("basePawnKind", e.PawnKind));
@@ -363,7 +374,10 @@ public static class ArenaResultValidator
                 if (a.Teams.Single(x => x.Id == side).Initial != roster.ResolvedCount || (roster.Members.Count == 0 && a.Units.Any(u => u.Team == side && !u.JoinedDuringBattle && u.Kind != roster.PawnKind))) return "实际初始单位与冻结配兵不符";
                 if (roster.Members.Count > 0)
                 {
-                    var memberError = SquadTemplates.ValidateUnits(roster, a.Units.Where(u => u.Team == side), side == "A" ? "left" : "right");
+                    var prefix = side == "A" ? "left" : "right";
+                    var memberError = roster.IsCharacterLibraryRoster
+                        ? SquadTemplates.ValidateCharacterLibraryUnits(roster, a.Units.Where(u => u.Team == side), prefix, roster.CharacterLibraryMembers)
+                        : SquadTemplates.ValidateUnits(roster, a.Units.Where(u => u.Team == side), prefix);
                     if (memberError != null) return memberError;
                 }
             }

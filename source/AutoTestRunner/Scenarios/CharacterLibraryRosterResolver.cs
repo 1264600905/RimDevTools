@@ -83,7 +83,7 @@ namespace LogSyncMod.AutoTest.Scenarios
             var groupId = (string)actor.Attribute("characterGroup");
             var project = (string)actor.Attribute("project");
             if (string.IsNullOrWhiteSpace(template) == string.IsNullOrWhiteSpace(groupId)) throw Error(actor, "角色库 PawnGroup 必须且只能指定 template 或 characterGroup");
-            if (groupId != null && actor.Attribute("count") != null && ScenarioLoader.I(actor, "count") != 1) throw Error(actor, "战斗组引用作为整体使用，count 必须为 1；组内成员数量由清单冻结");
+            if (groupId != null && actor.Attribute("count") != null && ScenarioLoader.I(actor, "count") < 1) throw Error(actor, "战斗组引用 count 必须为正数；组内成员数量由清单冻结");
             if (template != null && actor.Attribute("count") != null && (ScenarioLoader.I(actor, "count") < 1 || ScenarioLoader.I(actor, "count") > CombatRoster.MaxTeamMembers)) throw Error(actor, "角色库单角色 count 必须为 1..200");
             if (string.IsNullOrWhiteSpace(scenePath)) throw Error(actor, "角色库引用缺少场景路径，无法解析 project");
             var directory = CharacterLibraryReferenceResolver.ResolveDirectory(scenePath, project);
@@ -95,7 +95,12 @@ namespace LogSyncMod.AutoTest.Scenarios
             if (!string.IsNullOrWhiteSpace(template))
             {
                 var record = document.Characters.FirstOrDefault(item => string.Equals(item.Id, template, StringComparison.OrdinalIgnoreCase) || string.Equals(item.Uuid, template, StringComparison.OrdinalIgnoreCase));
-                if (record == null) throw new ScenarioConfigurationException("CHARACTER_LIBRARY_RECORD_MISSING: " + template + " at " + path, "CHARACTER_LIBRARY_RECORD_MISSING") { ElementPath = actor.Name.LocalName };
+                if (record == null)
+                {
+                    var normalized = template.Trim();
+                    var debug = string.Join(",", document.Characters.Take(8).Select(item => item.Id));
+                    throw new ScenarioConfigurationException("CHARACTER_LIBRARY_RECORD_MISSING: " + normalized + " at " + path + " available=" + debug, "CHARACTER_LIBRARY_RECORD_MISSING") { ElementPath = actor.Name.LocalName };
+                }
                 return new List<CharacterLibraryRosterMember> { Member(record, path, hash, null, null, 0) };
             }
             var group = document.Groups.FirstOrDefault(item => string.Equals(item.Id, groupId, StringComparison.OrdinalIgnoreCase) || string.Equals(item.Uuid, groupId, StringComparison.OrdinalIgnoreCase));

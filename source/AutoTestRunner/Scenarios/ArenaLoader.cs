@@ -120,8 +120,8 @@ namespace LogSyncMod.AutoTest.Scenarios
                         {
                             var node = new XElement("PawnGroup", new XAttribute("id", entrant.Id), characterTemplate == null ? null : new XAttribute("template", characterTemplate), characterGroup == null ? null : new XAttribute("characterGroup", characterGroup), entrant.CharacterProject == null ? null : new XAttribute("project", entrant.CharacterProject), entrant.Count.HasValue ? new XAttribute("count", entrant.Count.Value) : null);
                             entrant.CharacterLibraryMembers = CharacterLibraryRosterResolver.ResolvePawnGroup(node, input.Path);
-                            entrant.Count = entrant.CharacterLibraryMembers.Count;
-                            entrant.RosterMode = "count";
+                            if (characterGroup != null) entrant.Count = entrant.CharacterLibraryMembers.Count;
+                            else entrant.RosterMode = "count";
                             entrant.PawnKind = entrant.CharacterLibraryMembers[0].PawnKindDefName ?? entrant.CharacterLibraryMembers[0].DefName;
                         }
                         if (squadId != null && squadTemplates[squadId].Source == "groups" && entrantMode == "count")

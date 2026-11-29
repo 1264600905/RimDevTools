@@ -337,14 +337,14 @@ namespace LogSyncMod.AutoTest
                     var squad = input.ResolvedRosters.FirstOrDefault(r => r.Id == actorId)
                         ?? (IsArena ? input.ResolvedRosters[team == "A" ? 0 : 1] : null);
                     var snapshot = backend.CaptureCombatPawn(pawn);
-                    var group = GroupCombatPlan.DisplayGroupKey(actor);
+                    var group = squad?.Members.Count > i && squad.Members[i].CharacterRecordId != null ? squad.Members[i].CharacterRecordId : GroupCombatPlan.DisplayGroupKey(actor);
                     if (squad?.Members.Count > i && snapshot != null) group += ":" + SquadTemplates.ConfigurationKey(squad.Members[i], XElement.Parse(snapshot.TemplateXml));
                     var configurationId = squad?.Members.Count > i ? squad.Members[i].ConfigurationId : null;
                     if (configurationId != null) group += ":configuration:" + configurationId;
                     var configurationName = configurationId == null ? null : squad.Id == configurationId ? configurationId : squad.Id + "/" + configurationId;
                     var typeLabel = pawn.kindDef.LabelCap.ToString();
                     var member = squad?.Members.Count > i ? squad.Members[i] : null;
-                    roster.Add(new GroupCombatUnit { Id = id, NativeId = pawn.GetUniqueLoadID(), Team = team, Group = group, GroupName = configurationName ?? actorId, ConfigurationId = configurationId, ConfigurationKey = member == null ? null : SquadTemplates.ConfigurationKey(member), CharacterLibraryPath = member?.CharacterLibraryPath, CharacterLibraryHash = member?.CharacterLibraryHash, CharacterRecordId = member?.CharacterRecordId, CharacterRecordUuid = member?.CharacterRecordUuid, CharacterGroupId = member?.CharacterGroupId, CharacterGroupUuid = member?.CharacterGroupUuid, CharacterGroupOrder = member?.CharacterGroupOrder ?? 0, Kind = pawn.kindDef.defName, KindLabel = typeLabel, GeneratedSnapshot = backend.GeneratedSnapshots[id], InitialSnapshot = snapshot == null ? null : TemporaryPawnData.Serialize(snapshot), Name = pawn.LabelShort, X = pawn.Position.x, Z = pawn.Position.z });
+                    roster.Add(new GroupCombatUnit { Id = id, NativeId = pawn.GetUniqueLoadID(), Team = team, Group = group, GroupName = configurationName ?? actorId, ConfigurationId = configurationId, ConfigurationKey = member == null ? null : member.CharacterRecordId ?? SquadTemplates.ConfigurationKey(member), CharacterLibraryPath = member?.CharacterLibraryPath, CharacterLibraryHash = member?.CharacterLibraryHash, CharacterRecordId = member?.CharacterRecordId, CharacterRecordUuid = member?.CharacterRecordUuid, CharacterGroupId = member?.CharacterGroupId, CharacterGroupUuid = member?.CharacterGroupUuid, CharacterGroupOrder = member?.CharacterGroupOrder ?? 0, CharacterEditorDataHash = member?.CharacterEditorDataHash, Kind = pawn.kindDef.defName, KindLabel = typeLabel, GeneratedSnapshot = backend.GeneratedSnapshots[id], InitialSnapshot = snapshot == null ? null : TemporaryPawnData.Serialize(snapshot), Name = pawn.LabelShort, X = pawn.Position.x, Z = pawn.Position.z });
                 }
             }
             var teamIds = c.Element("Teams").Elements("Team").Select(t => ScenarioLoader.A(t, "id")).ToList();
@@ -378,7 +378,17 @@ namespace LogSyncMod.AutoTest
                     "defendPoint" or "lure" => new LordJob_CombatTactics(),
                     _ => null
                 };
-                if (job != null) teamLords.Add(id, LordMaker.MakeNewLord(faction, job, Map, members));
+                if (job != null)
+                {
+                    foreach (var pawn in members)
+                    {
+                        var previousLord = pawn.GetLord();
+                        if (previousLord == null) continue;
+                        previousLord.RemovePawn(pawn);
+                        Trace("group.lord_takeover", "pawn=" + pawn.GetUniqueLoadID() + "; previousLord=" + previousLord.LordJob?.GetType().Name);
+                    }
+                    teamLords.Add(id, LordMaker.MakeNewLord(faction, job, Map, members));
+                }
                 var anchor = new IntVec3(ScenarioLoader.I(node, "defendX", (int)members.Average(p => p.Position.x)), 0, ScenarioLoader.I(node, "defendZ", (int)members.Average(p => p.Position.z)));
                 // Legacy explicit defense bounds remain binding; default tournaments may close to contact.
                 var radius = node.Attributes().Any(a => a.Name.LocalName.StartsWith("defend", StringComparison.Ordinal))

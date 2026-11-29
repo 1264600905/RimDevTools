@@ -299,6 +299,24 @@ namespace LogSyncMod.AutoTest.Scenarios
             }
             return null;
         }
+
+        public static string ValidateCharacterLibraryUnits(ResolvedCombatRoster roster, IEnumerable<GroupCombatUnit> units, string prefix, IReadOnlyList<CharacterLibraryRosterMember> expected)
+        {
+            var initial = units.Where(unit => !unit.JoinedDuringBattle && unit.Id.StartsWith(prefix + "[", StringComparison.Ordinal)).ToList();
+            if (roster == null || !roster.IsCharacterLibraryRoster || expected == null || initial.Count != expected.Count || roster.Members.Count != expected.Count)
+                return "角色库参战人数与冻结清单不符";
+            for (var index = 0; index < expected.Count; index++)
+            {
+                var unit = initial.SingleOrDefault(value => value.Id == prefix + "[" + index + "]");
+                var member = expected[index];
+                if (unit == null || unit.GeneratedSnapshot == null || unit.InitialSnapshot == null || unit.CharacterRecordId != member.RecordId
+                    || unit.CharacterRecordUuid != member.RecordUuid || unit.CharacterGroupId != member.GroupId || unit.CharacterGroupUuid != member.GroupUuid
+                    || unit.CharacterGroupOrder != member.Order || unit.CharacterLibraryHash != member.LibraryHash || unit.CharacterEditorDataHash != member.CharacterEditorDataHash
+                    || unit.Kind != member.PawnKindDefName && unit.Kind != member.DefName)
+                    return "角色库参战 UUID、成员顺序、清单哈希或生成快照不符";
+            }
+            return null;
+        }
         public static string ConfigurationXml(XElement group) => new XElement("PawnTemplate", group.Elements().Select(e => new XElement(e))).ToString(SaveOptions.DisableFormatting);
         public static int MemberSeed(int seed, string id, int index)
         {

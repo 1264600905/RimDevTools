@@ -129,10 +129,21 @@ namespace LogSyncMod.AutoTest
                 }
                 if (squadRosters.TryGetValue(A(actor, "id"), out var roster))
                 {
-                    var units = members.Select((p, i) => new GroupCombatUnit { Id = A(actor, "id") + "[" + i + "]", Kind = p.kindDef.defName, ConfigurationId = roster.Members[i].ConfigurationId, ConfigurationKey = SquadTemplates.ConfigurationKey(roster.Members[i]), CharacterLibraryPath = roster.Members[i].CharacterLibraryPath, CharacterLibraryHash = roster.Members[i].CharacterLibraryHash, CharacterRecordId = roster.Members[i].CharacterRecordId, CharacterRecordUuid = roster.Members[i].CharacterRecordUuid, CharacterGroupId = roster.Members[i].CharacterGroupId, CharacterGroupUuid = roster.Members[i].CharacterGroupUuid, CharacterGroupOrder = roster.Members[i].CharacterGroupOrder,
+                    var units = members.Select((p, i) => new GroupCombatUnit { Id = A(actor, "id") + "[" + i + "]", Kind = p.kindDef.defName, ConfigurationId = roster.Members[i].ConfigurationId, ConfigurationKey = roster.Members[i].CharacterRecordId == null ? SquadTemplates.ConfigurationKey(roster.Members[i]) : roster.Members[i].CharacterRecordId, CharacterLibraryPath = roster.Members[i].CharacterLibraryPath, CharacterLibraryHash = roster.Members[i].CharacterLibraryHash, CharacterRecordId = roster.Members[i].CharacterRecordId, CharacterRecordUuid = roster.Members[i].CharacterRecordUuid, CharacterGroupId = roster.Members[i].CharacterGroupId, CharacterGroupUuid = roster.Members[i].CharacterGroupUuid, CharacterGroupOrder = roster.Members[i].CharacterGroupOrder, CharacterEditorDataHash = roster.Members[i].CharacterEditorDataHash,
                         GeneratedSnapshot = GeneratedSnapshots[A(actor, "id") + "[" + i + "]"], InitialSnapshot = GeneratedSnapshots[A(actor, "id") + "[" + i + "]"] }).ToList();
                     string error = null;
-                    if (continueArena) ArenaContinuity.TryOptional("roster verification", () => error = SquadTemplates.ValidateUnits(roster, units, A(actor, "id"), message => trace("arena.warning.roster", message)), message => trace("arena.warning.roster", message));
+                    if (roster.IsCharacterLibraryRoster)
+                    {
+                        if (units.Count != roster.Members.Count) error = "角色库实际参战人数与冻结成员数不符";
+                        else for (var index = 0; index < units.Count; index++)
+                        {
+                            var expected = roster.Members[index];
+                            var actual = units[index];
+                            if (actual.GeneratedSnapshot == null || actual.Kind != expected.PawnKind || actual.ConfigurationId != expected.ConfigurationId)
+                            { error = "角色库实际生成快照、PawnKind 或成员 UUID 顺序不符"; break; }
+                        }
+                    }
+                    else if (continueArena) ArenaContinuity.TryOptional("roster verification", () => error = SquadTemplates.ValidateUnits(roster, units, A(actor, "id"), message => trace("arena.warning.roster", message)), message => trace("arena.warning.roster", message));
                     else error = SquadTemplates.ValidateUnits(roster, units, A(actor, "id"));
                     if (error != null)
                     {

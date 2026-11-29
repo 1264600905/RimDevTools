@@ -1,0 +1,35 @@
+<ArenaSuite schemaVersion="1" id="character-library-arena-challenges" gameVersion="1.7">
+  <Tournament id="character-library-boss-round-robin" name="角色库魔王轮战" format="bossRoundRobin" seed="12345">
+    <testDefName>CharacterLibrary_BossRoundRobin</testDefName>
+    <Scene type="mainMap" generatorDef="LogSync_AutoTestStudioMap" sizeX="100" sizeZ="100" revealFog="all">
+      <Environment weather="Clear" temperature="21" roof="none" naturalSun="true" />
+    </Scene>
+    <Roster mode="count" count="1" />
+    <Entrants>
+      <Entrant id="library-boss" template="Colonist_ce274b1f802545cbbcb4de162817bc7c" project="D:/RimworldProject/环世界日志同步mod" count="1" role="boss" name="角色库魔王" />
+      <Entrant id="native-boss" pawnKind="Wolf_Timber" role="boss" name="狼魔王" />
+      <Entrant id="library-challenger" characterGroup="新战斗组_a28f4338f9b34484841eb5839274696f" project="D:/RimworldProject/环世界日志同步mod" role="challenger" name="角色库战队" />
+      <Entrant id="native-challenger" pawnKind="Rat" role="challenger" name="鼠挑战者" />
+    </Entrants>
+    <Battle timeSpeed="superfast" durationSeconds="60" timeoutRealSeconds="180" confirmationTicks="60" />
+    <TieBreak maxReplays="1" />
+    <Presentation><Showcase pageSeconds="1" /></Presentation>
+    <Output width="1280" height="720" />
+  </Tournament>
+  <Tournament id="character-library-limit" name="角色库极限挑战" format="limitChallenge" seed="12345">
+    <testDefName>CharacterLibrary_LimitChallenge</testDefName>
+    <Scene type="mainMap" generatorDef="LogSync_AutoTestStudioMap" sizeX="100" sizeZ="100" revealFog="all">
+      <Environment weather="Clear" temperature="21" roof="none" naturalSun="true" />
+    </Scene>
+    <Roster mode="count" count="1" />
+    <Entrants>
+      <Entrant id="native-boss" pawnKind="Wolf_Timber" role="boss" name="狼魔王" />
+      <Entrant id="library-challenger" template="Colonist_ce274b1f802545cbbcb4de162817bc7c" project="D:/RimworldProject/环世界日志同步mod" role="challenger" name="角色库挑战者" />
+    </Entrants>
+    <Growth multiplier="2" maxValue="2" />
+    <Battle timeSpeed="superfast" durationSeconds="60" timeoutRealSeconds="180" confirmationTicks="60" />
+    <TieBreak maxReplays="1" />
+    <Presentation><Showcase pageSeconds="1" /></Presentation>
+    <Output width="1280" height="720" />
+  </Tournament>
+</ArenaSuite>
