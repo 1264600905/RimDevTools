@@ -92,7 +92,7 @@ These commands require a formally unpacked installation of 1.3.0.0 or later. Ins
 .\.tools\RimDevTools.exe update status
 ```
 
-Ordinary commands check for updates at startup using a 24-hour cache and a total network budget of at most 2 seconds. Failures back off for 1 hour and preserve the original business result. Help, version, status queries and internal helpers do not trigger startup network checks. Explicit checks distinguish an available update, no newer version and an inability to check.
+Only explicitly running an update command checks the release version. Ordinary commands, help and version queries do not check for updates or wait on update-check networking. Explicit checks distinguish an available update, no newer version and an inability to check.
 
 The updater fixes one official stable Release and its unique Tools attachment, verifying size, SHA-256, platform, Runtime, project game version and configuration compatibility. It skips the same version and does not automatically downgrade. `--dry-run` may download and verify staging data and list file changes or conflicts, but it does not commit tool files, configuration or installation state.
 

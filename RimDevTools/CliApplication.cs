@@ -49,8 +49,6 @@ public static class CliApplication
             using var installationLease = EnterInstallation(command, out var installation, out var installationError);
             if (installationError is not null)
                 return CliResult.WriteFailure(command, ExitCodes.Busy, installationError.Code, installationError.Message, installation?.Root, installationError.Details);
-            if (installation is not null && command is not ("update" or "update status"))
-                await ToolStartupUpdateCheck.RunAsync(installation, cancellation.Token);
             return command switch
             {
                 "update" or "update status" => await UpdateCommand.RunAsync(args, cancellation.Token),

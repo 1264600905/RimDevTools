@@ -109,37 +109,3 @@ internal static class UpdateCommand
         }
     }
 }
-
-internal sealed record UpdateCheckCache(DateTimeOffset NextCheckUtc, string? LatestVersion);
-
-internal static class ToolStartupUpdateCheck
-{
-    internal static async Task RunAsync(UpdateInstallation installation, CancellationToken cancellationToken)
-    {
-        try
-        {
-            UpdateCheckCache? cache = null;
-            try
-            {
-                if (File.Exists(installation.CachePath)) cache = JsonSerializer.Deserialize<UpdateCheckCache>(File.ReadAllText(installation.CachePath), JsonDefaults.Storage);
-                if (cache?.LatestVersion is { } cachedVersion) _ = ToolReleaseSource.ParseVersion(cachedVersion);
-            }
-            catch (Exception ex) when (ex is IOException or JsonException or ArgumentException or FormatException) { cache = null; }
-            if (cache is null || cache.NextCheckUtc <= DateTimeOffset.UtcNow)
-            {
-                using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                budget.CancelAfter(TimeSpan.FromSeconds(2));
-                try
-                {
-                    var release = await ToolReleaseSource.LatestAsync(budget.Token);
-                    cache = new(DateTimeOffset.UtcNow.AddHours(24), release.Version);
-                }
-                catch { cache = new(DateTimeOffset.UtcNow.AddHours(1), cache?.LatestVersion); }
-                AtomicFile.WriteAllText(installation.CachePath, JsonSerializer.Serialize(cache, JsonDefaults.Storage));
-            }
-            if (cache.LatestVersion is { } version && ToolReleaseSource.ParseVersion(version) > ToolReleaseSource.ParseVersion(installation.CurrentVersion))
-                Console.Error.WriteLine($"RimDevTools {version} 可用；执行 update 安装更新。");
-        }
-        catch (Exception) { /* Startup checks never alter the business command's result. */ }
-    }
-}

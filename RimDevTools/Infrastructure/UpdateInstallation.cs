@@ -9,7 +9,6 @@ internal sealed record UpdateInstallation(string Root)
     internal string Config => Path.Combine(Root, "mod_config.jsonc");
     internal string Data => ProjectDataPaths.DirectoryPath(Root);
     internal string StatePath => ProjectDataPaths.File(Root, "tool-update-state.json");
-    internal string CachePath => ProjectDataPaths.File(Root, "tool-update-check.json");
     internal string LeaseDirectory => Path.Combine(Data, "tool-command-leases");
     internal string CurrentVersion => typeof(CliApplication).Assembly.GetName().Version!.ToString();
     internal static Func<UpdateInstallation?>? LocateOverride;

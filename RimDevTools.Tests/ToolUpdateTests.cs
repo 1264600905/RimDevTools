@@ -58,17 +58,14 @@ internal static partial class ToolUpdateTests
             var preview = await Capture(() => CliApplication.RunAsync(["update", "--dry-run"]));
             Assert(preview.ExitCode == 0 && preview.Output.Contains("ready") && !File.Exists(original.StatePath)
                 && File.ReadAllBytes(original.Config).SequenceEqual(configBefore) && File.ReadAllBytes(Path.Combine(original.Root, ToolPackageManifest.RelativePath)).SequenceEqual(baselineBefore), "dry-run verifies the ZIP and leaves config, baseline and state unchanged");
-            await ToolStartupUpdateCheck.RunAsync(original, CancellationToken.None);
-            var cachedCalls = calls;
-            await ToolStartupUpdateCheck.RunAsync(original, CancellationToken.None);
-            Assert(calls == cachedCalls, "startup version checks reuse the 24-hour cache");
             var help = await Capture(() => CliApplication.RunAsync(["update", "--help"]));
             var status = await Capture(() => CliApplication.RunAsync(["update", "status"]));
             var version = await Capture(() => CliApplication.RunAsync(["--version"]));
-            Assert(help.ExitCode == 0 && status.ExitCode == 0 && version.ExitCode == 0 && calls == cachedCalls, "help, version and update status perform no network requests");
-            File.WriteAllText(original.CachePath, "{broken cache");
-            await ToolStartupUpdateCheck.RunAsync(original, CancellationToken.None);
-            Assert(calls > cachedCalls && JsonDocument.Parse(File.ReadAllText(original.CachePath)).RootElement.TryGetProperty("nextCheckUtc", out _), "corrupt startup cache is refreshed without changing business behavior");
+            var explicitUpdateCalls = calls;
+            var business = await Capture(() => CliApplication.RunAsync(["workshop", "upload"]));
+            Assert(help.ExitCode == 0 && status.ExitCode == 0 && version.ExitCode == 0
+                && business.ExitCode == ExitCodes.InvalidArguments && business.Output.Contains("WORKSHOP_LEGACY_ENTRY_DISABLED")
+                && calls == explicitUpdateCalls, "only explicit update commands make release requests; help, status, version and business commands stay offline");
             var badArgs = await Capture(() => CliApplication.RunAsync(["update", "--check", "--dry-run"]));
             Assert(badArgs.ExitCode == ExitCodes.InvalidArguments, "update rejects mutually exclusive flags");
 
@@ -98,12 +95,6 @@ internal static partial class ToolUpdateTests
             ToolReleaseSource.ClientFactory = () => new HttpClient(new Handler((_, _) => Task.FromResult(JsonResponse(Metadata(release, version: CurrentVersion, assets: false)))));
             var equal = await Capture(() => CliApplication.RunAsync(["update"]));
             Assert(equal.ExitCode == 0 && equal.Output.Contains("upToDate") && !File.Exists(original.StatePath), "the same version is a no-op without scheduling an installation");
-            ToolReleaseSource.ClientFactory = () => new HttpClient(new Handler(async (_, token) => { await Task.Delay(TimeSpan.FromSeconds(10), token); throw new HttpRequestException(); }));
-            File.Delete(original.CachePath);
-            var stopwatch = Stopwatch.StartNew();
-            var business = await Capture(() => CliApplication.RunAsync(["workshop", "upload"]));
-            Assert(stopwatch.Elapsed < TimeSpan.FromSeconds(3) && business.ExitCode == ExitCodes.InvalidArguments && business.Output.Contains("WORKSHOP_LEGACY_ENTRY_DISABLED"), "startup timeout stays within the two-second budget and preserves business failure");
-
             var fullZip = Path.Combine(root, "full-tools.zip");
             File.Copy(zip, fullZip);
             using (var archive = ZipFile.Open(fullZip, ZipArchiveMode.Update))

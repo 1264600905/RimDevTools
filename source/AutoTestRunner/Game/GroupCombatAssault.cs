@@ -16,7 +16,10 @@ namespace LogSyncMod.AutoTest
         private static readonly Mesh innerTriangle = CreateMesh(true, .84f);
         private static readonly Mesh innerCircle = CreateMesh(false, .84f);
         private static readonly Material[] healthMaterials = new Material[101];
+        private static readonly HashSet<Pawn> injuredPawns = new();
         private static Material outlineMaterial;
+
+        internal static void Reset() => injuredPawns.Clear();
 
         internal static Color HealthColor(float health)
         {
@@ -34,7 +37,11 @@ namespace LogSyncMod.AutoTest
                 || pawn == null || !pawn.Spawned || pawn.Map != CombatFightService.Map || pawn.Dead || pawn.Downed || pawn.Destroyed
                 || CombatFightService.RosterId(pawn) == null) return;
             var health = pawn.health?.summaryHealth?.SummaryHealthPercent ?? 0f;
-            if (!ArenaHealthIndicatorPolicy.ShouldDisplay(CombatFightService.ArenaHealthIndicator, health)) return;
+            var mode = CombatFightService.ArenaHealthIndicator;
+            var wasInjured = injuredPawns.Contains(pawn);
+            if (mode == ArenaHealthIndicatorPolicy.Injured && health < .9999f)
+                wasInjured = injuredPawns.Add(pawn) || wasInjured;
+            if (!ArenaHealthIndicatorPolicy.ShouldDisplay(mode, health, wasInjured)) return;
             var team = CombatFightService.Team(pawn.Faction);
             if (team != "A" && team != "B") return;
             var teamA = team == "A";

@@ -82,7 +82,8 @@ internal static class ArenaTests
             "legacy arena XML keeps count pairing and disables optional floor cleanup");
         check(plan.Tournaments[0].HealthIndicator == ArenaHealthIndicatorPolicy.Injured
             && !ArenaHealthIndicatorPolicy.ShouldDisplay(plan.Tournaments[0].HealthIndicator, 1f)
-            && ArenaHealthIndicatorPolicy.ShouldDisplay(plan.Tournaments[0].HealthIndicator, .99f),
+            && ArenaHealthIndicatorPolicy.ShouldDisplay(plan.Tournaments[0].HealthIndicator, .99f)
+            && ArenaHealthIndicatorPolicy.ShouldDisplay(plan.Tournaments[0].HealthIndicator, 1f, wasPreviouslyInjured: true),
             "arena defaults to showing health indicators only for injured combatants");
         var alwaysIndicators = Parse(xml.Replace("<Battle ", "<Battle healthIndicator='always' ")).Tournaments.Single();
         var disabledIndicators = Parse(xml.Replace("<Battle ", "<Battle healthIndicator='disabled' ")).Tournaments.Single();
