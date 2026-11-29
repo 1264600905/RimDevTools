@@ -86,5 +86,8 @@ namespace LogSyncMod.AutoTest.Scenarios
             }
             finally { if (File.Exists(temp)) File.Delete(temp); }
         }
+
+        public static bool IsProjectDefault(string path, string projectRoot)
+            => string.Equals(System.IO.Path.GetFullPath(path), CharacterLibraryFile.DefaultPath(projectRoot), StringComparison.OrdinalIgnoreCase);
     }
 }

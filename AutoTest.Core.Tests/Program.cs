@@ -45,6 +45,7 @@ internal sealed class CoreTestSuite
         PawnGroupSquadTests.Run(Assert);
         ArenaWorkbenchTests.Run(Assert);
         CharacterLibraryTests.Run(Assert);
+        CharacterLibraryCatalogTests.Run(Assert);
         ArenaPresetWorkflowTests.Run(Assert);
         ArenaIdentityModeTests.Run(Assert);
         ArenaContinuityTests.Run(Assert);
