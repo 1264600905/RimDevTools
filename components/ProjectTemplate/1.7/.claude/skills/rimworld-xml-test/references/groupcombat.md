@@ -70,6 +70,8 @@ Steps 仅同步准备，接受 DebugAction、AddHediff、RemoveHediff、Equip、
 
 ## 时间、复活与结算
 
+角色库 `template` 和 `characterGroup` roster 会在群战开始前冻结清单哈希与成员 UUID。Character Editor 生成失败、required Mod 缺失或单 Pawn 快照差异只隔离该成员，保留其余成员继续战斗。核对 `technical_continuation`、责任队伍和 `CleanupComplete`，不要把单成员错误解释为整场崩溃。
+
 - GroupCombat.timeSpeed 为 normal/fast/superfast，默认 normal。durationSeconds 默认 180（10800 ticks），范围 `(0,86400]`。
 - 全部准备与初始图完成后共同开始战斗计时。原生暂停会冻结战斗、单位存活时钟、DPS 分母及 Case.timeoutRealSeconds；CLI.timeout-seconds 仍是整个进程独立实际上限，须留出多轮生成、倒计时和清理开销。
 - 一方所有已登记单位倒地/死亡且无待复活者时进入默认 300 ticks 胜负确认。`<End confirmationTicks="600"/>` 放在 GroupCombat 内可调整，范围 0—36000。新单位、起身或复活重新判定；原生拒绝死亡待复活期阻止提前结束。

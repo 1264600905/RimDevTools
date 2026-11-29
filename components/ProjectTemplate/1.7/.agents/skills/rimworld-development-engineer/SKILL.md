@@ -85,6 +85,8 @@ description: 在此模板中实现并诊断 RimWorld 模组变更，支持 1.6/1
 
 工具细节请调用 `rimdevtools` 或 `rimsage`，不要在此重复其手册。
 
+使用 RimDevTools 时保留默认精简输出；只有需要完整计划、列表或子进程诊断时才添加 `--verbose`。错误和 warning 会在默认模式下保留。
+
 ## 验证
 
 让验证与变更相匹配：
@@ -92,10 +94,13 @@ description: 在此模板中实现并诊断 RimWorld 模组变更，支持 1.6/1
 - 解析变更的 XML 并校验引用/键。
 - 仅构建当前源码分支和目标游戏版本下变更的 C# 项目；其他版本沿用已有 DLL。
 - 实际部署前运行 `RimDevTools.exe deploy --dry-run`，按多版本原则检查构建目标和完整同步范围。
+- 用户明确要求游戏运行时同步 XML/资源时，可检查 `deploy --dry-run --xml-hot` 后使用独立的 `deploy --xml-hot`。若 RimWorld 正在运行，它会就地同步非 DLL 文件；复制 `Defs/` 或 `Patches/` XML 后至少等待 3 秒，再向 LogSyncMod 本机 HTTP endpoint 请求内置 Def 热重载。游戏需处于 Playing 且启用开发者模式。若游戏未运行，该选项回退到普通构建和逐文件事务部署。`test run` 不接受 `--xml-hot`，其 `--deploy` 始终使用普通部署。
 - 对确实需要游戏运行时检查的改动，默认运行一次 `RimDevTools.exe test run --deploy --mode quick`；满足“游戏测试边界”中的通过条件即可结束验证。
 - 只有玩家明确要求自动测试时，才运行 `auto`；不要自行写用例、测试 DLL、扩大 scope 或做全量回归。
 - quick 失败并完成修复后，只重跑能验证该修复的最小检查。不要自动追加 auto 测试。
 - 游戏测试结论只覆盖实际运行的版本；完整部署包含其他版本的既有产物，不代表本次已重新编译或验证其他版本。
+
+角色库相关变更先做静态 XML 校验，再按用户指定范围运行 1.7 群战或擂台。核对冻结清单哈希、record/group UUID、required Mods、实际生成成员和 `technicalLoss`/`technicalNoResult` 结果；成员级 Character Editor 错误应隔离并继续后续可执行场次。读取角色库时只检查元数据和哈希，跳过 `ObservedPawn`、`CharacterEditorData` 的大段正文，避免把完整角色数据加载到上下文。
 
 读取最终的结构化 JSON，并按返回的 `artifacts.syncLogPath` 读取本轮精选日志；旧版未返回路径时按已有 LogSync 设置定位原始日志。只有 JSON 成功且日志无当前模组导致的红色 Error/Exception，quick 才算通过。
 

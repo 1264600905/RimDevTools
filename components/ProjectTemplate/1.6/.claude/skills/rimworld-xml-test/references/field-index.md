@@ -95,7 +95,7 @@
 | `Pause` | `id` | — |
 | `Pawn` | `id`、`template`、`team`、`x`、`z`、`spawn` | `basePawnKind`、`race`、`gender`、`minGenerationAge`、`maxGenerationAge`、`apparelTags`、`apparelMoney`、`weaponTags`、`weaponMoney`、`forcedTraits`、`skills`、`abilities`、`Apparel`、`Equipment`、`Traits`、`Skills`、`Hediffs`、`Abilities`、`Appearance`、`Genes`、`Xenotype`、`Age`、`Resources` |
 | `PawnAppearance` | `actor`、`property`、`value` | — |
-| `PawnGroup` | `id`、`template`、`squad`、`costMode`、`team`、`count`、`combatPowerBudget`、`originX`、`originZ`、`spacing`、`formation`、`columns`、`spawn` | `basePawnKind`、`race`、`gender`、`minGenerationAge`、`maxGenerationAge`、`apparelTags`、`apparelMoney`、`weaponTags`、`weaponMoney`、`forcedTraits`、`skills`、`abilities`、`Apparel`、`Equipment`、`Traits`、`Skills`、`Hediffs`、`Abilities`、`Appearance`、`Genes`、`Xenotype`、`Age`、`Resources`、`SquadTemplate` |
+| `PawnGroup` | `id`、`template`、`characterGroup`、`project`、`squad`、`costMode`、`team`、`count`、`combatPowerBudget`、`originX`、`originZ`、`spacing`、`formation`、`columns`、`spawn` | `basePawnKind`、`race`、`gender`、`minGenerationAge`、`maxGenerationAge`、`apparelTags`、`apparelMoney`、`weaponTags`、`weaponMoney`、`forcedTraits`、`skills`、`abilities`、`Apparel`、`Equipment`、`Traits`、`Skills`、`Hediffs`、`Abilities`、`Appearance`、`Genes`、`Xenotype`、`Age`、`Resources`、`SquadTemplate` |
 | `PawnTemplate` | `id`、`extends`、`file` | `basePawnKind`、`race`、`gender`、`minGenerationAge`、`maxGenerationAge`、`apparelTags`、`apparelMoney`、`weaponTags`、`weaponMoney`、`forcedTraits`、`skills`、`abilities`、`Apparel`、`Equipment`、`Traits`、`Skills`、`Hediffs`、`Abilities`、`Appearance`、`Genes`、`Xenotype`、`Age`、`Resources` |
 | `PlantGrowth` | `actor`、`min`、`max` | — |
 | `Psyfocus` | `value` | — |

@@ -24,6 +24,8 @@
     ".claude/skills/rimworld-plan-engineer/SKILL.md",
     ".claude/skills/rimworld-xml-test/SKILL.md",
     ".claude/skills/test-result-validation/SKILL.md",
+    ".agents/skills/rimworld-xml-test/references/character-library.md",
+    ".claude/skills/rimworld-xml-test/references/character-library.md",
     ".agents/skills/rimworld-xml-test/assets/arena-template-groups.autotest.xml",
     ".agents/skills/rimworld-xml-test/assets/groupcombat-template-groups.autotest.xml",
     ".claude/skills/rimworld-xml-test/assets/arena-template-groups.autotest.xml",

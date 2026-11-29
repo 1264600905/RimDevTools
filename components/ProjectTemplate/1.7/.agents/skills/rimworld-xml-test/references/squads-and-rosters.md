@@ -107,6 +107,14 @@ faction/custom/generator 的原生编队选择和极限增长算法保留；直�
 
 ## 冻结、复现与扩展生成器
 
+## Character Editor 角色库 roster
+
+场景可用 `PawnGroup template="角色ID" project="项目路径"` 引用单角色，或用 `characterGroup="组ID" project="项目路径"` 引用完整战斗组。两种来源的详细路径搜索、哈希冻结、Character Editor 生成和错误码见 [character-library.md](character-library.md)。角色库来源不进入 `PawnTemplateXml`，也不转换成 PawnKind 随机池。
+
+单角色 `count` 只是重复同一记录。战斗组按清单保存的成员 UUID 和 `order` 生成，不按 `count` 随机扩充。结果中的 `Source=characterLibrary`、`GenerationPolicy=characterLibraryFrozen`、`CharacterLibraryPath/Hash` 和每个成员的 record/group UUID 是核对角色身份的依据。
+
+成员生成错误按成员跳过并进入诊断，剩余成员继续。空队伍用 `technicalLoss`，双方为空用 `technicalNoResult`，可归因的场次错误推进技术判负，只有共享状态损坏才阻止后续场次。
+
 群战在执行前解析预算与混编名单，同 Case 同种子的换边轮复用同一名单和冻结配装；新种子可产生新名单。擂台在每届规则页首次绘制后准备本届参赛队，混编成员及其原生配装在后续比赛/重赛中复用，战斗状态每场新建。直接 pawnKind、普通 Pawn/PawnGroup 与混编均保留逐成员名单。显式 Xenotype 在原生生成请求中生效并检查战斗合法性；显式生理年龄也在生成前传入。
 
 角色出生完成后先核对 GeneratedSnapshot；同步准备动作逐条记录 Preparation，合法换装或健康修改按动作核对，最后核对 InitialSnapshot。缺失任一阶段或必需记录均拒绝，不用准备后的实际值覆盖原冻结预期。绑定动作若改变额外公开属性，须用 DebugAction/Expect 明确后置条件；未声明字段仍须保持。

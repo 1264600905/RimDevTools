@@ -20,6 +20,14 @@ description: 编写、调整和运行 RimDevTools 外部 XML 自动测试，包�
 
 `costMode=native` 按实际成员基础 CP × 异种倍率核算，不是按装备、品质或技能估价。显式异种和生理年龄在原生生成时生效；同 PawnKind 的不同配置用稳定 id 区分，显示名和随机颜色不承担身份。
 
+## Character Editor 角色库
+
+角色库场景的详细清单格式、路径解析、生成和结果契约见 [character-library.md](references/character-library.md)。默认清单为项目 `.tools/ProjectData/LogSyncMod.CharacterLibrary.xml`。`PawnGroup` 只能选择一种角色库来源：`template` 引用单角色记录，`characterGroup` 引用按顺序冻结的完整战斗组，二者都可配 `project`。省略 `project` 时只从场景路径向上最多三层查找最近有效清单。
+
+单角色 `count` 重复同一冻结记录，战斗组的成员数量和顺序来自清单，不能拆分或随机扩充。群战与三种擂台载入时冻结清单路径、哈希、UUID、required Mods 和 Character Editor 数据。运行中修改清单不会改变本轮输入。
+
+Character Editor 生成失败按成员隔离并记录，剩余成员继续战斗。空队伍按技术判负，两队均为空按技术性无结果推进，只有共享地图或游戏状态损坏才停止后续场次。核对 `ResolvedRosters`、角色库哈希、成员/组 UUID、生成诊断和技术结算，不能把实际完成当作角色字段完全匹配。
+
 擂台 `Preparation` 用 entrant/role/group 过滤范围，步骤内用 entrant 占位符，先执行同步动作，再用 Require 或 DebugAction/Expect 核对。准备前 GeneratedSnapshot、逐步 Preparation、开战 InitialSnapshot 分开保留；合法换装不会重写原冻结预期，也不能通过删除证据让校验通过。核对公开 XML 字段，能力冷却、充能及未注册组件私有状态仍按原生初始化。
 
 ## 按目标读取

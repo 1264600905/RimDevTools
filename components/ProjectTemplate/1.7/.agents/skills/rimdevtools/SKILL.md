@@ -35,6 +35,12 @@ description: 操作项目本地的 RimDevTools CLI，处理 RimWorld 模组配�
 - 新版工具以成功 JSON 的 `result.artifacts` 或失败 JSON 的 `error.details.artifacts` 定位本轮产物；test run 的产物对象字段为 `directoryPath`、`syncLogPath`、`autoTestOutputPath`；部署/工坊发布的 artifacts 为实际收据路径数组。quick/auto `test run` 还会在成功结果的 `result.logSummary` 或失败详情的 `error.details.logSummary` 中报告 `errorCount`、`warningCount`、`available`、`countComplete` 和 `truncated`，无需 `--verbose`。这些数量统计本轮精选日志的记录，受模组/关键词筛选和行数上限影响。旧版没有这些字段时读取已有 LogSync 设置和产物定位，不创建替代路径或补造文件。
 - 直接在聊天中报告结论并引用原始路径。除用户明确要求外，不另写测试报告或校验文档；保留与清理由工具负责，不修改原始证据。历史测试产物不构成启动新测试的授权。
 
+## Character Editor 角色库
+
+群战和擂台场景可从项目 `.tools/ProjectData/LogSyncMod.CharacterLibrary.xml` 读取 `template` 单角色或 `characterGroup` 冻结战斗组，详细 XML 契约见同模板 `rimworld-xml-test` 的 [character-library.md](../rimworld-xml-test/references/character-library.md)。角色库场景后端当前只支持 1.7。预校验和结果审查应核对清单路径、哈希、UUID、required Mods、实际 roster 和技术结算。
+
+读取清单做诊断时不要展开 `ObservedPawn` 或 `CharacterEditorData` 正文。这两个节点可能很大，使用流式 XML、元数据和文件哈希完成检查；只有本地生成指定成员时才读取对应单条原始数据，不在聊天中回显或复制整份清单。
+
 ## 选择工作流
 
 1. 遇到环境失败、状态不清或能力疑问，先用只读的 `doctor`。

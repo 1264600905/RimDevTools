@@ -100,6 +100,8 @@ description: 在此模板中实现并诊断 RimWorld 模组变更，支持 1.6/1
 - quick 失败并完成修复后，只重跑能验证该修复的最小检查。不要自动追加 auto 测试。
 - 游戏测试结论只覆盖实际运行的版本；完整部署包含其他版本的既有产物，不代表本次已重新编译或验证其他版本。
 
+角色库相关变更先做静态 XML 校验，再按用户指定范围运行 1.7 群战或擂台。核对冻结清单哈希、record/group UUID、required Mods、实际生成成员和 `technicalLoss`/`technicalNoResult` 结果；成员级 Character Editor 错误应隔离并继续后续可执行场次。读取角色库时只检查元数据和哈希，跳过 `ObservedPawn`、`CharacterEditorData` 的大段正文，避免把完整角色数据加载到上下文。
+
 读取最终的结构化 JSON，并按返回的 `artifacts.syncLogPath` 读取本轮精选日志；旧版未返回路径时按已有 LogSync 设置定位原始日志。只有 JSON 成功且日志无当前模组导致的红色 Error/Exception，quick 才算通过。
 
 ## 修复循环
