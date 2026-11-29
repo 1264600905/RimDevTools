@@ -146,6 +146,22 @@ namespace LogSyncMod.AutoTest.Scenarios
 
     public static class CharacterLibraryCodec
     {
+        private static XElement TextElement(string name, string value)
+        {
+            value ??= string.Empty;
+            var element = new XElement(name);
+            var remaining = value;
+            var delimiter = remaining.IndexOf("]]>", StringComparison.Ordinal);
+            while (delimiter >= 0)
+            {
+                element.Add(new XCData(remaining.Substring(0, delimiter + 2)));
+                remaining = remaining.Substring(delimiter + 2);
+                delimiter = remaining.IndexOf("]]>", StringComparison.Ordinal);
+            }
+            element.Add(new XCData(remaining));
+            return element;
+        }
+
         public static CharacterLibraryDocument Read(string path)
         {
             if (!File.Exists(path)) return new CharacterLibraryDocument();
@@ -213,8 +229,8 @@ namespace LogSyncMod.AutoTest.Scenarios
                     string.IsNullOrWhiteSpace(record.CapturedUtc) ? null : new XAttribute("capturedUtc", record.CapturedUtc),
                     new XAttribute("fingerprint", record.Fingerprint), new XAttribute("template", record.IsTemplate),
                     new XElement("RequiredMods", record.RequiredMods.Select(mod => new XElement("Mod", new XAttribute("id", mod)))),
-                    new XElement("CharacterEditorData", record.CharacterEditorData),
-                    string.IsNullOrWhiteSpace(record.ObservedPawnXml) ? null : new XElement("ObservedPawn", record.ObservedPawnXml)))),
+                    TextElement("CharacterEditorData", record.CharacterEditorData),
+                    string.IsNullOrWhiteSpace(record.ObservedPawnXml) ? null : TextElement("ObservedPawn", record.ObservedPawnXml)))),
                 new XElement("Groups", document.Groups.Select(group => new XElement("Group",
                     new XAttribute("id", group.Id), new XAttribute("uuid", group.Uuid),
                     string.IsNullOrWhiteSpace(group.Name) ? null : new XAttribute("name", group.Name),
@@ -222,8 +238,8 @@ namespace LogSyncMod.AutoTest.Scenarios
                     new XElement("Members", group.Members.OrderBy(member => member.Order).Select(member => new XElement("Member",
                         new XAttribute("id", member.CharacterId), new XAttribute("uuid", member.CharacterUuid), new XAttribute("defName", member.DefName), new XAttribute("order", member.Order),
                         new XElement("RequiredMods", member.RequiredMods.Select(mod => new XElement("Mod", new XAttribute("id", mod)))),
-                        new XElement("CharacterEditorData", member.CharacterEditorData))))))));
-            return new XDocument(new XDeclaration("1.0", "utf-8", null), root).ToString(SaveOptions.DisableFormatting);
+                        TextElement("CharacterEditorData", member.CharacterEditorData))))))));
+            return new XDocument(new XDeclaration("1.0", "utf-8", null), root).ToString(SaveOptions.None);
         }
 
         public static string Fingerprint(CharacterLibraryRecord record)

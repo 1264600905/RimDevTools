@@ -26,8 +26,16 @@ internal static class CharacterLibraryTests
             var observedRoundTrip = CharacterLibraryCodec.Read(path);
             check(observedRoundTrip.Characters.Single().ObservedPawnXml == null, "legacy character XML without observed details remains compatible");
             var observedPath = Path.Combine(root, "observed.xml");
-            File.WriteAllText(observedPath, CharacterLibraryCodec.Serialize(loaded));
+            var formattedXml = CharacterLibraryCodec.Serialize(loaded);
+            check(formattedXml.Contains(Environment.NewLine), "character library XML is indented for human inspection");
+            File.WriteAllText(observedPath, formattedXml);
             check(CharacterLibraryCodec.Read(observedPath).Characters.Single().ObservedPawnXml.Contains("basePawnKind"), "captured observed Pawn details round-trip separately from Character Editor data");
+            var special = Record("Special", "raw <tag> & ampersand \"quotes\" | separators ]]> tail");
+            var specialXml = CharacterLibraryCodec.Serialize(new CharacterLibraryDocument { Characters = new List<CharacterLibraryRecord> { special } });
+            check(specialXml.Contains("<![CDATA[raw <tag>") && specialXml.Contains("]]]]><![CDATA[> tail"), "Character Editor data is stored in CDATA, splitting embedded terminators safely");
+            var specialPath = Path.Combine(root, "special.xml");
+            File.WriteAllText(specialPath, specialXml);
+            check(CharacterLibraryCodec.Read(specialPath).Characters.Single().CharacterEditorData == special.CharacterEditorData, "special Character Editor text survives XML parse without structure injection");
 
             var workbenchMember = new LogSyncMod.AutoTest.ArenaWorkbenchMember { Name = "library", CharacterLibraryId = first.Id, CharacterLibraryProjectPath = root };
             var copiedMember = LogSyncMod.AutoTest.ArenaWorkbench.Copy(workbenchMember);
