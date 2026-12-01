@@ -13,6 +13,7 @@ description: 编写、调整和运行 RimDevTools 外部 XML 自动测试，包�
 - 在项目根目录使用本地 CLI：`.\.tools\RimDevTools.exe`。环境、部署和依赖诊断按同模板的 `rimdevtools` skill；本 skill 负责场景设计及结果语义。
 - 新输入可放在项目 `Tests/Scenarios/`，也可沿用已有测试源码目录；它是测试输入，不能进入游戏 `Defs`、`Patches`、`sync_items` 或模组发布载荷。不要在日志或运行暂存目录编写测试源码。
 - 单文件输入可用任意 XML 后缀；传目录时仅非递归读取当前层 `*.autotest.xml`。普通回归、群战和擂台宜分目录：前两者不可混用，擂台目录入口会跳过根节点不是 `ArenaSuite` 的文件，须核对 `SkippedFiles` 和实际选中项。
+- 群战和擂台 XML 根节点必须直接声明 `modList`，值为 ModsConfig.xml 路径并相对该 XML 文件解析。同一 XML 内所有 Case 或 Tournament 共用该列表，启动时自动使用，无需重复传路径。旧版文件缺少该字段时会被拒绝，须直接补写到文件中。目录内多个输入必须解析到同一列表；临时覆盖可用 `--active-mods-file`。
 
 ## 队伍配置与准备（1.5.7.0 起，限 1.7 后端）
 

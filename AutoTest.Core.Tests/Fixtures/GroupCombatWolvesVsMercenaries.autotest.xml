@@ -1,4 +1,4 @@
-<TestSuite schemaVersion="1" id="groupcombat.wolves-mercenaries" gameVersion="1.7">
+<TestSuite schemaVersion="1" id="groupcombat.wolves-mercenaries" gameVersion="1.7" modList="../../.tools/modlist/dms-arena-standard.xml">
   <Case id="twenty-vs-twenty" kind="groupCombat" name="20狼对20雇佣兵" seed="12345" timeoutRealSeconds="300">
     <testDefName>GroupCombat_WolvesVsMercenaries</testDefName>
     <Scene type="mainMap" generatorDef="LogSync_AutoTestStudioMap" sizeX="100" sizeZ="100" revealFog="all">

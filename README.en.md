@@ -4,7 +4,7 @@
 
 RimDevTools is a Windows toolchain for RimWorld mod development. It provides repeatable CLI operations for environment checks, builds, deployment, dependency discovery, log collection, game testing and Workshop publishing. The bundled templates and tool Mod contain files for RimWorld **1.6 and 1.7**. The CLI also recognizes the 1.7+ modern layout; the release manifest defines which game versions its components and updates actually support.
 
-The current version is **1.5.13.0**, with [RimWorld 1.6 and 1.7 templates and a Tools Package](https://github.com/1264600905/RimDevTools/releases/tag/v1.5.13.0). This release adds a project-isolated Character Editor library with single-character templates and frozen combat groups, and connects those rosters to group combat and all three arena formats with member-level diagnostics and technical outcomes. Character-library scenarios still require the RimWorld 1.7 backend. Arena and group-combat presentation, speed control and team-information settings remain available.
+The current version is **1.5.14.0**, with [RimWorld 1.6 and 1.7 templates and a Tools Package](https://github.com/1264600905/RimDevTools/releases/tag/v1.5.14.0). Group-combat `TestSuite` and arena `ArenaSuite` roots can declare a `modList` that is applied automatically at startup. `--active-mods-file` provides a temporary override, and legacy XML receives a migration diagnostic. This release includes a live Koelime arena example. Character-library scenarios still require the RimWorld 1.7 backend.
 
 For feature explanations, command examples and tutorial illustrations, see the [Chinese tutorial](Tutorials/RimDevTools项目功能与命令入门.md) or [English tutorial](Tutorials/RimDevTools项目功能与命令入门.en.md).
 
@@ -211,9 +211,9 @@ powershell -ExecutionPolicy Bypass -File .tools\publish-rimdevtools.ps1 -CreateZ
 Output:
 
 ```text
-artifacts/RimDevTools-1.5.13.0-Template-RimWorld-1.6/
-artifacts/RimDevTools-1.5.13.0-Template-RimWorld-1.7/
-artifacts/RimDevTools-1.5.13.0-Tools/
+artifacts/RimDevTools-1.5.14.0-Template-RimWorld-1.6/
+artifacts/RimDevTools-1.5.14.0-Template-RimWorld-1.7/
+artifacts/RimDevTools-1.5.14.0-Tools/
 ```
 
 Each directory has one `.zip`; upload only these three ZIPs. Verify all three release layouts, then run the isolated Windows update integration tests:
@@ -221,11 +221,11 @@ Each directory has one `.zip`; upload only these three ZIPs. Verify all three re
 ```powershell
 dotnet build RimDevTools.ReleaseTests\RimDevTools.ReleaseTests.csproj
 dotnet RimDevTools.ReleaseTests\bin\Debug\net10.0\RimDevTools.ReleaseTests.dll `
-  artifacts\RimDevTools-1.5.13.0-Template-RimWorld-1.6
+  artifacts\RimDevTools-1.5.14.0-Template-RimWorld-1.6
 dotnet RimDevTools.ReleaseTests\bin\Debug\net10.0\RimDevTools.ReleaseTests.dll `
-  artifacts\RimDevTools-1.5.13.0-Template-RimWorld-1.7
+  artifacts\RimDevTools-1.5.14.0-Template-RimWorld-1.7
 dotnet RimDevTools.ReleaseTests\bin\Debug\net10.0\RimDevTools.ReleaseTests.dll `
-  artifacts\RimDevTools-1.5.13.0-Tools
+  artifacts\RimDevTools-1.5.14.0-Tools
 dotnet RimDevTools.Tests\bin\Debug\net10.0\RimDevTools.Tests.dll --tool-update
 dotnet RimDevTools.Tests\bin\Debug\net10.0\RimDevTools.Tests.dll --tool-update-live
 ```

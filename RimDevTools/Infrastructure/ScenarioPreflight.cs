@@ -1,4 +1,5 @@
 using System.Xml;
+using System.Xml.Linq;
 using LogSyncMod.AutoTest.Scenarios;
 
 namespace RimDevTools;
@@ -27,7 +28,7 @@ public sealed class ScenarioValidation
 /// <summary>Uses the same compiler and frozen plan as execution; does not touch game state or allocate artifacts.</summary>
 public static class ScenarioPreflight
 {
-    public static ScenarioValidation Validate(string path, string mode, IReadOnlyList<string> names, out ScenarioPlan? plan, string? basePath = null)
+    public static ScenarioValidation Validate(string path, string mode, IReadOnlyList<string> names, out ScenarioPlan? plan, string? basePath = null, string? modListOverride = null)
     {
         var report = new ScenarioValidation();
         plan = null;
@@ -37,6 +38,12 @@ public static class ScenarioPreflight
             if (mode == "arena")
             {
                 var arena = ArenaLoader.Load(path, names);
+                foreach (var input in arena.Inputs)
+                {
+                    using var reader = XmlReader.Create(new StringReader(input.Xml), ScenarioLoader.ReaderSettings());
+                    var root = XElement.Load(reader);
+                    input.ModListPath = string.IsNullOrWhiteSpace(modListOverride) ? ScenarioLoader.ResolveModListPath(root, input.Path) : modListOverride;
+                }
                 plan = new ScenarioPlan { Purpose = "arena", Arena = arena, Inputs = arena.Inputs, SelectedTestDefNames = arena.SelectedTestDefNames };
                 report.TournamentCount = arena.Tournaments.Count;
                 report.SkippedFiles = arena.SkippedFiles;
@@ -46,6 +53,15 @@ public static class ScenarioPreflight
             else
             {
                 plan = ScenarioLoader.Load(path, mode == "groupcombat");
+                if (mode == "groupcombat")
+                {
+                    foreach (var input in plan.Inputs)
+                    {
+                        using var reader = XmlReader.Create(new StringReader(input.Xml), ScenarioLoader.ReaderSettings());
+                        var root = XElement.Load(reader);
+                        input.ModListPath = string.IsNullOrWhiteSpace(modListOverride) ? ScenarioLoader.ResolveModListPath(root, input.Path) : modListOverride;
+                    }
+                }
                 ScenarioLoader.SelectRules(plan, names);
                 if (mode == "groupcombat") report.RoundCount = GroupCombatPlan.Expand(plan).Count;
                 report.CaseCount = plan.Cases.Count;

@@ -4,7 +4,7 @@ using LogSyncMod.AutoTest.Scenarios;
 internal static class GroupCombatTests
 {
     internal static string Xml => """
-        <TestSuite schemaVersion="1" id="numeric" gameVersion="1.7">
+        <TestSuite schemaVersion="1" id="numeric" gameVersion="1.7" modList="../modlist.xml">
           <Templates><PawnTemplate id="human"><basePawnKind>Colonist</basePawnKind></PawnTemplate></Templates>
           <ScenePresets><Scene id="arena" type="mainMap" sizeX="100" sizeZ="80"><Environment weather="Clear" naturalSun="true" /></Scene></ScenePresets>
           <Case id="human-groups" kind="groupCombat" name="人类群战">
@@ -32,6 +32,10 @@ internal static class GroupCombatTests
             catch (ScenarioConfigurationException) { assert(true, message); }
         }
         var plan = Compile(Xml);
+        assert(plan.Inputs.Single().ModListPath == Path.GetFullPath("../modlist.xml", Path.GetDirectoryName(Path.GetFullPath("fixture.autotest.xml"))!),
+            "group combat freezes the root modList relative to its XML file");
+        try { ScenarioLoader.ResolveModListPath(XElement.Parse(Xml.Replace(" modList=\"../modlist.xml\"", "")), "legacy.xml"); assert(false, "legacy group XML reports where modList must be added"); }
+        catch (ScenarioConfigurationException ex) { assert(ex.Code == "SCENARIO_MOD_LIST_REQUIRED" && ex.Message.Contains("根节点"), "legacy group XML reports where modList must be added"); }
         var compiledGroupCombat = XElement.Parse(plan.Cases.Single().Xml).Element("GroupCombat");
         assert((string)compiledGroupCombat.Attribute("aiPolicy") == "assaultColony",
             "group combat defaults explicitly to the native immediate-assault policy");

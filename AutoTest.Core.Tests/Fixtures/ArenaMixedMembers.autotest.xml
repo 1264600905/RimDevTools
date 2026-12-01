@@ -1,4 +1,4 @@
-<ArenaSuite schemaVersion="1" id="mixed-members" gameVersion="1.7">
+<ArenaSuite schemaVersion="1" id="mixed-members" gameVersion="1.7" modList="../../.tools/modlist/dms-arena-standard.xml">
   <Templates>
     <PawnTemplate id="xmlGunner">
       <basePawnKind>Colonist</basePawnKind>

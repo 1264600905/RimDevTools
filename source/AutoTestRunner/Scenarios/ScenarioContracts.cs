@@ -11,6 +11,7 @@ namespace LogSyncMod.AutoTest.Scenarios
         public string Path { get; set; }
         public string Sha256 { get; set; }
         public string Xml { get; set; }
+        public string ModListPath { get; set; }
         public List<ScenarioInput> Dependencies { get; set; } = new List<ScenarioInput>();
     }
 

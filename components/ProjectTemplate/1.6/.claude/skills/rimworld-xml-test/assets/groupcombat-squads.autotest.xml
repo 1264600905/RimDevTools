@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<TestSuite schemaVersion="1" id="example.squads" gameVersion="1.7">
+<TestSuite schemaVersion="1" id="example.squads" gameVersion="1.7" modList="ModsConfig.xml">
   <SquadTemplates>
     <SquadTemplate id="nativeRaid" source="faction" factionDef="Pirate">
       <GroupMaker mode="random" kindDef="Combat" referencePoints="1500"/>

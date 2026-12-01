@@ -1,0 +1,16 @@
+<ArenaSuite schemaVersion="1" id="arena.koelime" gameVersion="1.7" modList="../../.tools/modlist/koelime-standard.xml">
+  <Tournament id="koelime" name="Koelime 实战对擂" seed="12345" format="knockout">
+    <testDefName>Arena_KoelimeVsWolf</testDefName>
+    <Scene type="mainMap" generatorDef="LogSync_AutoTestStudioMap" sizeX="100" sizeZ="100" revealFog="all">
+      <Environment weather="Clear" temperature="21" roof="none" naturalSun="true"/>
+    </Scene>
+    <Roster mode="count" count="1"/>
+    <Entrants>
+      <Entrant id="koelime" pawnKind="Koelime" name="萌螈"/>
+      <Entrant id="wolf" pawnKind="Wolf_Timber" name="森林狼"/>
+    </Entrants>
+    <Battle timeSpeed="superfast" durationSeconds="30" timeoutRealSeconds="180" confirmationTicks="60"/>
+    <TieBreak onDraw="replay" maxReplays="0"/>
+    <Output width="1280" height="720"/>
+  </Tournament>
+</ArenaSuite>

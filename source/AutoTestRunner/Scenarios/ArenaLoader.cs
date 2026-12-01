@@ -62,9 +62,11 @@ namespace LogSyncMod.AutoTest.Scenarios
             {
                 using var reader = XmlReader.Create(new StringReader(input.Xml), ScenarioLoader.ReaderSettings());
                 var root = XElement.Load(reader, LoadOptions.SetLineInfo);
-                Check(root, "schemaVersion id gameVersion", "Tournament SquadTemplates Templates Requirements ScenePresets ActionBindings", input.Path);
+                Check(root, "schemaVersion id gameVersion modList", "Tournament SquadTemplates Templates Requirements ScenePresets ActionBindings", input.Path);
                 if (root.Name != "ArenaSuite" || ScenarioLoader.A(root, "schemaVersion") != "1" || ScenarioLoader.A(root, "gameVersion", "1.7") != "1.7") ScenarioLoader.Fail(root, input.Path, "expected ArenaSuite schemaVersion=1 gameVersion=1.7; use the independent arena entry");
                 Required(root, "id", input.Path);
+                if (!string.IsNullOrWhiteSpace(ScenarioLoader.A(root, "modList")))
+                    input.ModListPath = ScenarioLoader.ResolveModListPath(root, input.Path);
                 foreach (var section in new[] { "Templates", "Requirements", "ScenePresets", "ActionBindings" })
                     if (root.Elements(section).Count() > 1) ScenarioLoader.Fail(root, input.Path, "duplicate " + section);
                 if (root.Element("Templates") != null) ScenarioLoader.CompilePawnGroups(root.Element("Templates"), Enumerable.Empty<XElement>(), input.Path);

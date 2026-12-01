@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ArenaSuite schemaVersion="1" id="example.arena.challenges" gameVersion="1.7">
+<ArenaSuite schemaVersion="1" id="example.arena.challenges" gameVersion="1.7" modList="ModsConfig.xml">
   <!-- 新赛制禁止 Matchmaking；每队 role 必填。规则页/角色分页/最终成绩自动生成。 -->
   <!-- 人数增长优先；CP 为配兵预算，不改变角色属性。以下均使用原版 PawnKind。 -->
   <Tournament id="round-robin" name="魔王轮战：逐一迎战" format="bossRoundRobin" seed="12345">

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ArenaSuite schemaVersion="1" id="example.arena.templateGroups" gameVersion="1.7">
+<ArenaSuite schemaVersion="1" id="example.arena.templateGroups" gameVersion="1.7" modList="ModsConfig.xml">
   <Requirements>
     <DLC packageId="ludeon.rimworld.royalty"/>
     <DLC packageId="ludeon.rimworld.biotech"/>

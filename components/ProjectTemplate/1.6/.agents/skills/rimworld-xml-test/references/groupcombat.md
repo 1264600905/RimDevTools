@@ -9,6 +9,7 @@
 `--test-name` 必填、可重复，接受稳定 testDefName、完整 caseId 或唯一显示名；无匹配/重名报错。完整 caseId 可点名单个矩阵展开项。禁止普通 auto 入口及 `--scenario-only`，Case 不接受 Coverage/Success/Targets。群战与回归分目录，防止目录输入混用。
 
 ```xml
+<TestSuite schemaVersion="1" id="example.benchmark" gameVersion="1.7" modList="ModsConfig.xml">
 <Case id="wolves-bears" kind="groupCombat" seed="12345" timeoutRealSeconds="300">
   <testDefName>MyMod_WolvesVsBears</testDefName>
   <Scene type="mainMap" sizeX="100" sizeZ="100" battlefield="cover" featureDensity="1" spawnClearance="6"/>
@@ -19,7 +20,10 @@
   </Actors>
   <GroupCombat durationSeconds="180" timeSpeed="fast"/>
 </Case>
+</TestSuite>
 ```
+
+根节点 `modList` 必填，路径相对 XML 文件所在目录，文件内所有群战 Case 共用。运行时自动采用该 ModsConfig，不必重复传路径；临时覆盖可传 `--active-mods-file`。旧版群战 XML 必须将路径直接补到根节点。一个命令读取目录中的多个 XML 时，它们必须指向同一个模组列表文件，否则按列表拆分运行或显式覆盖。
 
 只支持双方，各队须有成员，每队初始最多 200 人。共享 `MaxBattleMembers` 常量为 600，但双方各 200 的限制意味着一场最多 400，不能把 600 当成可用人数。全部初始角色须生成在本轮普通主地图内，阵型完整位于边界内。默认生成器 `LogSync_AutoTestStudioMap`，地图规则见 [schema-and-actors.md](schema-and-actors.md#地图与预设)。
 

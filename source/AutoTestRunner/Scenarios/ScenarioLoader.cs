@@ -46,6 +46,8 @@ namespace LogSyncMod.AutoTest.Scenarios
                 if (root == null || root.Name != "TestSuite") Fail(root, input.Path, "expected TestSuite; ArenaSuite requires --mode arena");
                 foreach (var e in root.DescendantsAndSelf()) e.AddAnnotation(new SourceLine { Line = ((IXmlLineInfo)e).LineNumber });
                 ExpandBattleCases(root, input.Path, groupCombat);
+                if (groupCombat && root.Elements("Case").Any(c => A(c, "kind") == "groupCombat" || A(c, "caseType") == "GroupCombat") && !string.IsNullOrWhiteSpace(A(root, "modList")))
+                    input.ModListPath = ResolveModListPath(root, input.Path);
                 SquadTemplates.FreezeGroupReferences(root, input.Path, groupCombat);
                 ValidateTree(root, input.Path, allowParameters: true);
                 if (A(root, "schemaVersion") != "1") Fail(root, input.Path, "schemaVersion must be 1");
@@ -139,6 +141,15 @@ namespace LogSyncMod.AutoTest.Scenarios
 
         public static XmlReaderSettings ReaderSettings() => new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 4 * 1024 * 1024 };
         public static string A(XElement node, string name, string fallback = null) => (string)node?.Attribute(name) ?? fallback;
+        public static string ResolveModListPath(XElement root, string inputPath)
+        {
+            var value = A(root, "modList");
+            if (string.IsNullOrWhiteSpace(value))
+                throw new ScenarioConfigurationException("旧版群战/比赛 XML 缺少根节点 modList。请将模组列表路径直接写入对应 XML 文件根节点，例如 modList=\"../../.tools/modlist/test.xml\"。", "SCENARIO_MOD_LIST_REQUIRED") { FilePath = inputPath, ElementPath = root.Name.LocalName + "@modList", Suggestion = "在 XML 根节点直接填写 ModsConfig.xml 的相对路径；需要临时覆盖时可使用 --active-mods-file。" };
+            try { return Path.GetFullPath(value, Path.GetDirectoryName(Path.GetFullPath(inputPath))!); }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            { throw new ScenarioConfigurationException("XML 根节点 modList 路径无效: " + ex.Message, "SCENARIO_MOD_LIST_INVALID") { FilePath = inputPath, ElementPath = root.Name.LocalName + "@modList" }; }
+        }
         public static int I(XElement node, string name, int fallback = 0) => int.Parse(A(node, name, fallback.ToString(CultureInfo.InvariantCulture)), CultureInfo.InvariantCulture);
         public static double D(XElement node, string name, double fallback = 0) => double.Parse(A(node, name, fallback.ToString(CultureInfo.InvariantCulture)), CultureInfo.InvariantCulture);
         public static string Location(XElement node, string path) => path + ":" + (node?.Annotation<SourceLine>()?.Line ?? (node as IXmlLineInfo)?.LineNumber ?? 0) + ":" + (node == null ? "" : string.Join("/", node.AncestorsAndSelf().Reverse().Select(e => e.Name.LocalName)));
@@ -332,7 +343,7 @@ namespace LogSyncMod.AutoTest.Scenarios
             {"Metrics", "damageBasis dpsBasis teamDpsBasis population meanPopulation includeZeroValues distributions detailLimit requireCompleteAttribution"},
             {"Overlay", "enabled layout teamInfo topUnitsPerMetric topTypesPerTeam humanPortrait refreshRealMilliseconds"}, {"Rankings", "damageDealt damageTaken"}, {"Summary", "dps damageTaken"},
             {"Experiments", "swapSides"}, {"Seed", "value"}, {"Output", "purpose showAllParticipants width height"},
-            {"TestSuite", "schemaVersion id packageId gameVersion"}, {"Case", "id name seed timeoutRealSeconds caseType kind"}, {"PawnTemplate", "id extends"},
+            {"TestSuite", "schemaVersion id packageId gameVersion modList"}, {"Case", "id name seed timeoutRealSeconds caseType kind"}, {"PawnTemplate", "id extends"},
             {"Coverage", "mode"}, {"Target", "packageId defType defName caseType variant"}, {"Evidence", "step"}, {"Row", "id"}, {"Param", "name value"},
             {"Scene", "id preset type sizeX sizeZ revealFog generatorDef battlefield featureDensity spawnClearance"}, {"Team", "id name factionDef factionSource ai defendX defendZ defendRadius"}, {"Relation", "a b value"},
             {"Environment", "weather temperature roof naturalSun"}, {"TerrainRect", "def x z width height"}, {"RoofRect", "def x z width height"}, {"ThingRect", "def stuff x z width height rotation"}, {"Reachable", "fromX fromZ toX toZ"},

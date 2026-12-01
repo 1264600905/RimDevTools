@@ -8,7 +8,7 @@
 
 仅支持 1.7；必须同时给出 `--scenario-path` 和显式 `--test-name`，可重复后者选择多场 Tournament。擂台只接受稳定 `testDefName`（大小写不敏感），不接受群战的 caseId 或显示名选择方式。目录非递归读取 `*.autotest.xml`，跳过非 ArenaSuite 文件并记录 SkippedFiles；未知选择和重复 testDefName 定义仍报错；重复传入同一选择名会去重。
 
-根为 `<ArenaSuite schemaVersion="1" id="my.arena" gameVersion="1.7">`，其下是一个或多个 `Tournament`，以及可选 `Templates`、`SquadTemplates`、`Requirements`、`ScenePresets`、`ActionBindings`。Templates 中的 PawnTemplate 支持 extends/file，供 source=groups 的 SquadTemplate 复用，见 [squads-and-rosters.md](squads-and-rosters.md#pawngroup-引用-pawntemplate17-新增)。不是 TestSuite/Case；不支持 `--scenario-only`、Coverage、Success、任意 Steps、Matrix 或 Case 继承/补丁。Tournament 必填 `id`、`testDefName`、`Scene`、`Roster`、`Entrants`；`name`、`seed`（默认 12345）和 `format` 可选。
+根为 `<ArenaSuite schemaVersion="1" id="my.arena" gameVersion="1.7" modList="ModsConfig.xml">`，`modList` 必填，路径相对该 XML 文件所在目录。文件中的所有 Tournament 共用该列表；运行时自动使用，不必重复传入 CLI 参数。仅当临时覆盖时传 `--active-mods-file`。缺少字段的旧版 XML 会被拒绝，须把列表路径直接写进 XML 根节点。目录运行要求所有参与文件解析到同一模组列表文件；冲突时按列表拆分运行或显式覆盖。其下是一个或多个 `Tournament`，以及可选 `Templates`、`SquadTemplates`、`Requirements`、`ScenePresets`、`ActionBindings`。Templates 中的 PawnTemplate 支持 extends/file，供 source=groups 的 SquadTemplate 复用，见 [squads-and-rosters.md](squads-and-rosters.md#pawngroup-引用-pawntemplate17-新增)。不是 TestSuite/Case；不支持 `--scenario-only`、Coverage、Success、任意 Steps、Matrix 或 Case 继承/补丁。Tournament 必填 `id`、`testDefName`、`Scene`、`Roster`、`Entrants`；`name`、`seed`（默认 12345）和 `format` 可选。
 
 | `Tournament.format` | 赛程与最终结果 |
 | --- | --- |

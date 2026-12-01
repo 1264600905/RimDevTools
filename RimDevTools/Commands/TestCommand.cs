@@ -229,7 +229,7 @@ public static class TestCommand
         var validateOnly = CliArgs.Has(args, "--validate-only");
         if (validateOnly)
         {
-            var unsupported = CliArgs.OptionNames(command).Where(o => CliArgs.Has(args, o) && o is not ("--validate-only" or "--mode" or "--scenario-path" or "--scenario-only" or "--test-name" or "--verbose")).ToArray();
+            var unsupported = CliArgs.OptionNames(command).Where(o => CliArgs.Has(args, o) && o is not ("--validate-only" or "--mode" or "--scenario-path" or "--scenario-only" or "--test-name" or "--verbose" or "--active-mods-file")).ToArray();
             if (unsupported.Length > 0)
                 return CliResult.WriteFailure(command, ExitCodes.InvalidArguments, "INVALID_ARGUMENT", "--validate-only 不接受执行参数：" + string.Join(", ", unsupported), context.Root);
             if (string.IsNullOrWhiteSpace(CliArgs.Value(args, "--scenario-path")))
@@ -238,6 +238,9 @@ public static class TestCommand
         ScenarioPlan? scenarioPlan = null;
         ScenarioValidation? scenarioValidation = null;
         var scenarioPath = CliArgs.Value(args, "--scenario-path");
+        var scenarioModListOverride = CliArgs.Value(args, "--active-mods-file") is { } scenarioModsValue
+            ? Path.GetFullPath(scenarioModsValue, context.Root) : null;
+        string? embeddedModListPath = null;
         if (mode is "groupcombat" or "arena" && (string.IsNullOrWhiteSpace(scenarioPath) || CliArgs.Values(args, "--test-name").Count == 0))
             return CliResult.WriteFailure(command, ExitCodes.InvalidArguments, mode == "arena" ? "ARENA_NAME_REQUIRED" : "GROUPCOMBAT_NAME_REQUIRED", "群战/擂台必须同时提供 --scenario-path 和 --test-name，显式指名测试定义", context.Root);
         if (mode is "groupcombat" or "arena" && CliArgs.Has(args, "--scenario-only"))
@@ -248,16 +251,32 @@ public static class TestCommand
                 return CliResult.WriteFailure(command, ExitCodes.InvalidArguments, "SCENARIO_BACKEND_UNSUPPORTED", "外部场景首版仅支持 1.7 的 auto/groupcombat/arena 模式", context.Root);
             if (string.IsNullOrWhiteSpace(scenarioPath))
                 return CliResult.WriteFailure(command, ExitCodes.InvalidArguments, "SCENARIO_PATH_REQUIRED", "--scenario-only 必须同时提供 --scenario-path", context.Root);
-            scenarioValidation = ScenarioPreflight.Validate(scenarioPath, mode, CliArgs.Values(args, "--test-name"), out scenarioPlan, context.Root);
+            scenarioValidation = ScenarioPreflight.Validate(scenarioPath, mode, CliArgs.Values(args, "--test-name"), out scenarioPlan, context.Root,
+                mode is "groupcombat" or "arena" ? scenarioModListOverride : null);
             if (!scenarioValidation.Valid)
             {
                 var issue = scenarioValidation.Diagnostics.First(d => d.Severity == "error");
                 return CliResult.WriteFailure(command, ExitCodes.InvalidArguments, issue.Code, issue.Message, context.Root, new { validation = scenarioValidation }, scenarioValidation.Warnings);
             }
             scenarioPlan!.ScenarioOnly = CliArgs.Has(args, "--scenario-only");
+            if (mode is "groupcombat" or "arena")
+            {
+                var declaredPaths = scenarioPlan.Inputs.Select(input => input.ModListPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                if (declaredPaths.Any(string.IsNullOrWhiteSpace))
+                    return CliResult.WriteFailure(command, ExitCodes.InvalidArguments, "SCENARIO_MOD_LIST_REQUIRED", "旧版群战/比赛 XML 缺少根节点 modList。请直接将模组列表路径写入对应 XML 文件根节点；启动时无需重复传入路径。", context.Root, new { scenarioPath });
+                if (declaredPaths.Length != 1 && !CliArgs.Has(args, "--active-mods-file"))
+                    return CliResult.WriteFailure(command, ExitCodes.InvalidArguments, "SCENARIO_MOD_LIST_CONFLICT", "本次目录运行包含指向不同模组列表文件的 XML。一次游戏启动只能使用一份列表，请按模组列表拆分运行，或使用 --active-mods-file 显式覆盖。", context.Root, new { scenarioPath, modLists = declaredPaths });
+                embeddedModListPath = declaredPaths.FirstOrDefault();
+            }
         }
         if (validateOnly)
             return CliResult.WriteSuccess(command, context.Root, new { mode, validation = scenarioValidation }, scenarioValidation?.Warnings);
+        if (mode is "groupcombat" or "arena")
+        {
+            var selectedModListPath = scenarioModListOverride ?? embeddedModListPath;
+            if (selectedModListPath is not null && !File.Exists(selectedModListPath))
+                return CliResult.WriteFailure(command, ExitCodes.InvalidArguments, "MODS_FILE_NOT_FOUND", "XML 根节点 modList 或 --active-mods-file 指向的模组列表文件不存在: " + selectedModListPath, context.Root, new { modListPath = selectedModListPath });
+        }
         var templateError = ProjectTemplatePreflight.Validate(context);
         if (templateError is not null)
             return CliResult.WriteFailure(command, ExitCodes.InvalidArguments, templateError.Code, templateError.Message, context.Root, templateError.Details);
@@ -308,8 +327,7 @@ public static class TestCommand
         if (!steam.IsRunning)
             return CliResult.WriteFailure(command, ExitCodes.GameFailed, steam.Code, steam.Message, context.Root, new { steam.IsRunning, steam.SteamRoot, steam.LoginUsersPath });
 
-        var modsFileValue = CliArgs.Value(args, "--active-mods-file");
-        var modsFile = modsFileValue is null ? null : Path.GetFullPath(modsFileValue, context.Root);
+        var modsFile = scenarioModListOverride ?? embeddedModListPath;
         var modList = ModListParser.Resolve(context, modsFile, targetPackageId, out var modError);
         if (modList is null)
             return CliResult.WriteFailure(command, ExitCodes.InvalidArguments, modError!.Code, modError.Message, context.Root, modError.Details);

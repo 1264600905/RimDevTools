@@ -1,4 +1,4 @@
-<ArenaSuite schemaVersion="1" id="arena.bossChallenges" gameVersion="1.7">
+<ArenaSuite schemaVersion="1" id="arena.bossChallenges" gameVersion="1.7" modList="../../.tools/modlist/dms-arena-standard.xml">
   <SquadTemplates>
     <SquadTemplate id="mercenaries" source="custom" factionDef="Pirate">
       <Composition mode="fixed">

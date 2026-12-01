@@ -510,7 +510,7 @@ public static class CliHelp
           --verify-workshop-assets    1.7 quick test: temporarily remove the five known sample sources,
                                       require this run's package-reading signal, and restore sources.
           --mode <value>              quick (default), manual, auto, groupcombat, or arena (1.7).
-          --active-mods-file <path>   External ModsConfig XML activeMods list.
+          --active-mods-file <path>   Override the modList declared by groupcombat/arena XML.
           --timeout-seconds <n>       Positive wait limit; arena estimates a bounded tournament deadline,
                                       other modes default to timeouts.max_wait.
           --target-package-id <id>    Auto target; defaults to current project.
@@ -532,13 +532,16 @@ public static class CliHelp
 
         XML preflight:
           External XML is compiled before project-template and game-environment checks.
+          Groupcombat TestSuite and arena ArenaSuite roots must declare modList. Relative paths
+          resolve from each XML file. A directory run requires one shared list unless this option
+          overrides it. Older benchmark XML must add modList directly to its root.
           Errors stop the run before deployment or game/config changes. The JSON validation
           contains diagnostics with source locations when available, correction suggestions,
           selected rule names/counts, and remaining runtime checks. The compiler stops at
           the first error; fix it and validate again. Static success does not prove gameplay.
           --validate-only requires a version-2 project config with game_version=1.7, but
           needs no configured game, Steam, ModsConfig or test-host installation. It accepts
-          only XML selection options and --verbose; execution flags are rejected.
+          XML selection options, --active-mods-file override, and --verbose; execution flags are rejected.
 
         Deployment behavior:
           test run exits an existing game before deploying and starting tests. --deploy uses

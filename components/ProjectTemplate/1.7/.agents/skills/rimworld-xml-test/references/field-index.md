@@ -5,7 +5,7 @@
 ## 阅读规则与必需结构
 
 - 每行是该节点允许的完整属性和子节点集合，`—` 表示无属性/无子节点；字段名和层级区分大小写。列表不表示每个属性必填，也不允许将不同模式的属性任意组合。同名节点受父节点约束时用完整路径列出。
-- TestSuite 必填 schemaVersion=1、id；gameVersion 默认 1.7，packageId 默认 ludeon.rimworld。Case 必填 id 和 testDefName 子节点；普通回归须 Scene/Actors/Steps/Success，群战须 Scene/Teams/Actors/GroupCombat，缺 Steps 会补空块。
+- TestSuite 必填 schemaVersion=1、id；gameVersion 默认 1.7，packageId 默认 ludeon.rimworld。群战还必须在根节点写 `modList`，路径相对 XML 文件所在目录，文件内所有 Case 共用。旧版群战 XML 必须补写该字段。Case 必填 id 和 testDefName 子节点；普通回归须 Scene/Actors/Steps/Success，群战须 Scene/Teams/Actors/GroupCombat，缺 Steps 会补空块。
 - Actors 每项必须 id；Pawn/Corpse/PawnGroup 需 basePawnKind 或有效模板，squad 群组走独立契约。Steps 每个直属步骤必须唯一 id。Def/DefRef 用 defType+defName，Mod/DLC 用 packageId。各动作、配装和条件的必需参数见 [结构与角色](schema-and-actors.md)、[步骤](steps-and-observation.md)。
 - 除明确可重复的列表项外单值节点不重复；Not 恰好一个条件，其余条件组合/Require/Wait/Success 不允许空。actor/group/target/focus/relativeTo/instigator/worktable/ref/since 等须符合对应引用范围。
 - Case.extends/abstract/Patches 仅群战预处理；PawnTemplate.file 在群战及擂台 Load 导入，file 节点只填 id/file；SquadTemplates 仅群战/擂台。不能将其余源输入预处理字段泛化到普通 auto 或 ArenaSuite。
@@ -139,7 +139,7 @@
 | `TerrainArea` | `id`、`def`、`x`、`z`、`width`、`height` | — |
 | `TerrainRect` | `def`、`x`、`z`、`width`、`height` | — |
 | `TerrainState` | `actor`、`def` | — |
-| `TestSuite` | `schemaVersion`、`id`、`packageId`、`gameVersion` | `Requirements`、`ActionBindings`、`Templates`、`ScenePresets`、`Case`、`SquadTemplates` |
+| `TestSuite` | `schemaVersion`、`id`、`packageId`、`gameVersion`、群战必填 `modList` | `Requirements`、`ActionBindings`、`Templates`、`ScenePresets`、`Case`、`SquadTemplates` |
 | `Thing` | `id`、`def`、`stuff`、`team`、`x`、`z`、`count`、`quality`、`color`、`rotation`、`growth`、`spawn` | — |
 | `ThingExists` | `actor`、`def`、`quantifier`、`equals`、`transition`、`since`、`observation` | — |
 | `ThingHeld` | `actor`、`target` | — |
@@ -192,11 +192,11 @@
 
 ## ArenaSuite：独立字段表
 
-Scene 及其 Environment/Layout/Validation 复用上表地图语法，SquadTemplates 见下一表。其余按此表，不从 TestSuite 自动继承能力。ArenaSuite 必填 schemaVersion=1/id；Tournament 必填 id/testDefName/Scene/Roster/Entrants；Roster 必填 mode，combatPower 模式还须 budget；传统单来源参赛项必填 id 并二选一 pawnKind/squad；混合参赛项改用 Members，成员分别使用 xmlTemplate、characterTemplate/project 或 pawnKind；Showcase 页的 Entrant 必填 ref。
+Scene 及其 Environment/Layout/Validation 复用上表地图语法，SquadTemplates 见下一表。其余按此表，不从 TestSuite 自动继承能力。ArenaSuite 必须在根节点写 `modList`，路径相对 XML 文件所在目录且由其中所有 Tournament 共用；旧版擂台 XML 必须补写该字段。Tournament 必填 id/testDefName/Scene/Roster/Entrants；Roster 必填 mode，combatPower 模式还须 budget；传统单来源参赛项必填 id 并二选一 pawnKind/squad；混合参赛项改用 Members，成员分别使用 xmlTemplate、characterTemplate/project 或 pawnKind；Showcase 页的 Entrant 必填 ref。
 
 | 节点 / 路径 | 允许属性 | 允许子节点 |
 | --- | --- | --- |
-| `ArenaSuite` | `schemaVersion`、`id`、`gameVersion` | `Tournament`、`SquadTemplates`、`Templates`、`Requirements`、`ScenePresets`、`ActionBindings` |
+| `ArenaSuite` | `schemaVersion`、`id`、`gameVersion`、`modList` | `Tournament`、`SquadTemplates`、`Templates`、`Requirements`、`ScenePresets`、`ActionBindings` |
 | `Tournament` | `id`、`name`、`seed`、`format` | `testDefName`、`Scene`、`Roster`、`Entrants`、`Battle`、`Matchmaking`、`Growth`、`Cleanup`、`Scoring`、`TieBreak`、`Presentation`、`Output`、`Requirements`、`Metrics`、`Overlay`、`ActionBindings`、`Preparation` |
 | `testDefName` | — | — |
 | `Roster` | `mode`、`budget`、`count`、`costMode` | — |

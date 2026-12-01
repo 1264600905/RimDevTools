@@ -1,4 +1,4 @@
-<ArenaSuite schemaVersion="1" id="arena.boundary" gameVersion="1.7">
+<ArenaSuite schemaVersion="1" id="arena.boundary" gameVersion="1.7" modList="../../.tools/modlist/dms-arena-standard.xml">
   <Tournament id="draw" name="平局重赛边界" seed="12345">
     <testDefName>Arena_DrawReplay</testDefName>
     <Scene type="mainMap" sizeX="100" sizeZ="100"/>
