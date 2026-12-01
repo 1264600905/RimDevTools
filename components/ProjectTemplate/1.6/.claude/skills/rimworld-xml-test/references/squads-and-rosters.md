@@ -101,6 +101,8 @@ squad PawnGroup 必须且只能给 count/combatPowerBudget 之一，禁止 templ
 
 群战用 `<PawnGroup id="mixedTeam" squad="mixed" count="20" team="A" .../>` 设置整队站位；三种擂台用 `<Entrant id="mixedTeam" squad="mixed" mode="count"/>`，人数从 15+5 推导，若另填 count 必须等于 20。CP 模式仅检查预算能否容纳完整名单，不按预算增减成员。每个 squad 仍只有一个生成 factionDef；模板可引用不同模组的已加载 PawnKind，尚不支持同队不同生成派系。
 
+三种擂台的普通成员混搭不需要建立 `SquadTemplate`。在一个 `Entrant` 下使用 `Members`，每个 `Member` 只能选择一个来源：`xmlTemplate`、`characterTemplate`、`characterGroup` 或 `pawnKind`。混合 Entrant 当前只能使用 `mode="count"`，数量写在 Member 上，不能同时填写 Entrant 的 `count` 或 `budget`。`characterTemplate/project` 会按角色库单角色规则冻结并重复，`characterGroup/project` 保留角色库完整组的顺序。淘汰赛、魔王轮战和极限挑战共用这份冻结成员名册，极限挑战只支持人数增长，不支持混合固定名册按 CP 预算增长。
+
 新来源先生成配置后的成员，再冻结公开属性/配装和成员种子；巡礼、预览、比赛及重赛按该快照重建。ConfigurationId/ConfigurationXml 保留 group 身份，同兵种的枪手与剑士在混编展示和统计中分别分组。显式配置的 Hediffs/Abilities/Resources 使用现有捕获与恢复能力；不覆盖未注册模组组件、能力冷却/充能等私有状态，不代表完整存档复制。结果按 XML 显式要求和冻结成员分别核对实际种族、性别、年龄、特性、技能、基因、外观、配装、健康、能力和公开资源；浮点值使用绝对 0.0001 容差，显式年龄使用一 tick 对应年数的容差。这些是初始属性核对，不代替战斗机制断言。
 
 faction/custom/generator 的原生编队选择和极限增长算法保留；直接 pawnKind、普通 Pawn/PawnGroup 现在也建立逐成员冻结名单，使用 GenerationPolicy=frozen 记录实际政策。完整示例：[三种擂台](../assets/arena-template-groups.autotest.xml)、[独立群战](../assets/groupcombat-template-groups.autotest.xml)。

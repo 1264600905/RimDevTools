@@ -86,6 +86,21 @@ namespace LogSyncMod.AutoTest.Scenarios
         public string Name { get; set; }
         public int? Count { get; set; }
         public decimal? Budget { get; set; }
+        public List<ArenaEntrantMember> Members { get; set; } = new();
+        public bool IsMixed => Members != null && Members.Count > 0;
+    }
+    public sealed class ArenaEntrantMember
+    {
+        public string Id { get; set; }
+        public string XmlTemplate { get; set; }
+        public string CharacterTemplate { get; set; }
+        public string CharacterGroup { get; set; }
+        public string Project { get; set; }
+        public List<CharacterLibraryRosterMember> CharacterLibraryMembers { get; set; } = new();
+        public string PawnKind { get; set; }
+        public string Xenotype { get; set; }
+        public string Name { get; set; }
+        public int Count { get; set; } = 1;
     }
     public sealed class ArenaScore
     {

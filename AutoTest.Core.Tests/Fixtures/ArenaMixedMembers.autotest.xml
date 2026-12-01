@@ -1,0 +1,39 @@
+<ArenaSuite schemaVersion="1" id="mixed-members" gameVersion="1.7">
+  <Templates>
+    <PawnTemplate id="xmlGunner">
+      <basePawnKind>Colonist</basePawnKind>
+      <Skills mode="patch"><Set def="Shooting" level="10"/></Skills>
+    </PawnTemplate>
+  </Templates>
+  <Tournament id="knockout" format="knockout">
+    <testDefName>MixedMembers_Knockout</testDefName>
+    <Scene type="mainMap" sizeX="100" sizeZ="100"/>
+    <Roster mode="count" count="1"/>
+    <Entrants>
+      <Entrant id="mixed"><Members><Member id="xml" xmlTemplate="xmlGunner"/><Member id="library" characterTemplate="Colonist_ce274b1f802545cbbcb4de162817bc7c" project="..\.."/><Member id="kind" pawnKind="Wolf_Timber" count="2"/></Members></Entrant>
+      <Entrant id="native" pawnKind="Rat" count="4"/>
+    </Entrants>
+    <Battle durationSeconds="60" timeoutRealSeconds="180" confirmationTicks="60"/>
+  </Tournament>
+  <Tournament id="roundRobin" format="bossRoundRobin">
+    <testDefName>MixedMembers_RoundRobin</testDefName>
+    <Scene type="mainMap" sizeX="100" sizeZ="100"/>
+    <Roster mode="count" count="1"/>
+    <Entrants>
+      <Entrant id="mixed" role="boss"><Members><Member id="xml" xmlTemplate="xmlGunner"/><Member id="library" characterTemplate="Colonist_ce274b1f802545cbbcb4de162817bc7c" project="..\.."/><Member id="kind" pawnKind="Wolf_Timber" count="2"/></Members></Entrant>
+      <Entrant id="native" pawnKind="Rat" role="challenger"/>
+    </Entrants>
+    <Battle durationSeconds="60" timeoutRealSeconds="180" confirmationTicks="60"/>
+  </Tournament>
+  <Tournament id="limit" format="limitChallenge">
+    <testDefName>MixedMembers_Limit</testDefName>
+    <Scene type="mainMap" sizeX="100" sizeZ="100"/>
+    <Roster mode="count" count="1"/>
+    <Entrants>
+      <Entrant id="mixed" role="boss"><Members><Member id="xml" xmlTemplate="xmlGunner"/><Member id="library" characterTemplate="Colonist_ce274b1f802545cbbcb4de162817bc7c" project="..\.."/><Member id="kind" pawnKind="Wolf_Timber" count="2"/></Members></Entrant>
+      <Entrant id="native" pawnKind="Rat" role="challenger"/>
+    </Entrants>
+    <Growth target="count" mode="add" increment="1" maxValue="5"/>
+    <Battle durationSeconds="60" timeoutRealSeconds="180" confirmationTicks="60"/>
+  </Tournament>
+</ArenaSuite>

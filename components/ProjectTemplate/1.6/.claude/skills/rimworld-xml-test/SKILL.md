@@ -16,7 +16,7 @@ description: 编写、调整和运行 RimDevTools 外部 XML 自动测试，包�
 
 ## 队伍配置与准备（1.5.7.0 起，限 1.7 后端）
 
-精确混编优先复用 `PawnTemplate → PawnGroup(template/count) → SquadTemplate source="groups"`，由群战 PawnGroup 或三种擂台 Entrant 引用整队。不要为不同赛制复制单兵字段，或新增专用 PawnKind/配装回调。固定名单不会为了另一队的 CP 预算扩缩；Entrant 可独立覆盖 mode/count/budget/costMode。
+精确混编优先复用 `PawnTemplate → PawnGroup(template/count) → SquadTemplate source="groups"`，由群战 PawnGroup 或三种擂台 Entrant 引用整队。三种擂台现在还支持直接在一个 `Entrant` 下写 `Members`，用 `Member xmlTemplate` 引用 XML 预设角色，用 `Member characterTemplate/project` 引用角色库单角色，用 `Member pawnKind` 引用 PawnKind 定义角色。混合参赛队当前使用 `mode="count"`，每个 Member 自己填写 `count`，Entrant 不再填写 count 或 budget。不要为不同赛制复制单兵字段，或新增专用 PawnKind/配装回调。固定名单不会为了另一队的 CP 预算扩缩；传统单来源 Entrant 仍可独立覆盖 mode/count/budget/costMode。
 
 `costMode=native` 按实际成员基础 CP × 异种倍率核算，不是按装备、品质或技能估价。显式异种和生理年龄在原生生成时生效；同 PawnKind 的不同配置用稳定 id 区分，显示名和随机颜色不承担身份。
 

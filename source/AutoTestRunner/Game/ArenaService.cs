@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -338,7 +339,12 @@ namespace LogSyncMod.AutoTest
                 ResolvedCombatRoster roster;
                 var budget = ArenaChallengeRules.Budget(input, entrant);
                 var costMode = ArenaChallengeRules.CostMode(input, entrant);
-                if (entrant.Squad != null)
+                if (entrant.IsMixed)
+                {
+                    roster = ResolveMixedEntrant(entrant, input, costMode);
+                    roster.DisplayName = entrant.Name ?? entrant.Id;
+                }
+                else if (entrant.Squad != null)
                 {
                     roster = SquadGeneration.Resolve(entrant.Id, input.SquadTemplates[entrant.Squad], budget,
                         entrant.Count ?? input.Count, costMode, SquadTemplates.MemberSeed(input.Seed, entrant.Id, 0), Find.CurrentMap.Tile, Warn);
@@ -377,6 +383,58 @@ namespace LogSyncMod.AutoTest
             }
             showcaseAvailable = ArenaContinuity.TryOptional("prepare entrant showcase", () => ArenaEntrantShowcase.Begin(tournament), Warn);
             if (!showcaseAvailable) ArenaContinuity.TryOptional("release entrant previews", ArenaEntrantShowcase.Clear, Warn);
+        }
+
+        private static ResolvedCombatRoster ResolveMixedEntrant(ArenaEntrant entrant, ArenaTournamentInput input, string costMode)
+        {
+            var members = new List<ResolvedSquadMember>();
+            foreach (var source in entrant.Members)
+            {
+                if (source.CharacterLibraryMembers != null && source.CharacterLibraryMembers.Count > 0)
+                {
+                    var libraryMembers = source.CharacterLibraryMembers;
+                    if (source.CharacterGroup == null && libraryMembers.Count == 1)
+                        libraryMembers = CharacterLibraryRosterResolver.RepeatTemplate(libraryMembers[0], source.Count);
+                    var libraryRoster = new ResolvedCombatRoster { Id = entrant.Id + "/" + source.Id, Mode = "count", CostMode = costMode };
+                    CharacterLibraryRosterResolver.ApplyToRoster(libraryRoster, libraryMembers);
+                    foreach (var member in libraryRoster.Members)
+                    {
+                        member.ConfigurationId = source.Id;
+                        members.Add(member);
+                    }
+                    continue;
+                }
+
+                XElement configuration;
+                if (source.XmlTemplate != null)
+                    configuration = XElement.Parse(source.XmlTemplate);
+                else
+                {
+                    configuration = new XElement("PawnTemplate", new XElement("basePawnKind", source.PawnKind));
+                    if (source.Xenotype != null) configuration.Add(new XElement("Xenotype", new XAttribute("def", source.Xenotype)));
+                }
+                var resolved = SquadGeneration.ResolveActor(entrant.Id + "/" + source.Id, configuration, null, null, source.Count, costMode, input.Seed, Warn);
+                foreach (var member in resolved.Members)
+                {
+                    member.ConfigurationId = source.Id;
+                    members.Add(member);
+                }
+            }
+            if (members.Count < 1 || members.Count > CombatRoster.MaxTeamMembers)
+                throw new ScenarioConfigurationException("mixed entrant requires 1..200 resolved members", "COMBAT_ROSTER_LIMIT_EXCEEDED");
+            var roster = new ResolvedCombatRoster
+            {
+                Id = entrant.Id,
+                Mode = "count",
+                CostMode = costMode,
+                GenerationPolicy = "frozen",
+                Members = members,
+                ResolvedCount = members.Count,
+                PawnKind = members[0].PawnKind,
+                UnitCombatPower = members.Sum(member => member.Cost) / members.Count,
+                Source = "mixed"
+            };
+            return roster;
         }
         private static void OnFightCompleted(GroupCombatRoundResult result)
         {

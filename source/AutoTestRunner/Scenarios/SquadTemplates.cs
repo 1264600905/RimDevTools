@@ -270,10 +270,18 @@ namespace LogSyncMod.AutoTest.Scenarios
             {
                 var member = roster.Members[i]; var unit = initial.SingleOrDefault(u => u.Id == prefix + "[" + i + "]");
                 if (unit == null || unit.Kind != member.PawnKind || unit.GeneratedSnapshot == null || unit.InitialSnapshot == null) return "实际参战兵种或生成/初始快照与名单不符";
-                if (unit.ConfigurationId != member.ConfigurationId || unit.ConfigurationKey != ConfigurationKey(member)) return "实际单位配置身份与冻结名单不符";
+                var expectedConfigurationKey = member.CharacterRecordId ?? ConfigurationKey(member);
+                if (unit.ConfigurationId != member.ConfigurationId || unit.ConfigurationKey != expectedConfigurationKey) return "实际单位配置身份与冻结名单不符";
                 void Difference(string message)
                 {
                     if (reportDifference != null) reportDifference(unit.Id + ": " + message);
+                }
+                if (!string.IsNullOrWhiteSpace(member.CharacterEditorData) && string.IsNullOrWhiteSpace(member.PawnTemplateXml))
+                {
+                    if (unit.CharacterRecordId != member.CharacterRecordId || unit.CharacterRecordUuid != member.CharacterRecordUuid
+                        || unit.CharacterLibraryHash != member.CharacterLibraryHash || unit.CharacterEditorDataHash != member.CharacterEditorDataHash)
+                        return "混合名册中的角色库成员身份或数据哈希不符";
+                    continue;
                 }
                 var actual = PawnConfiguration.Read(unit.GeneratedSnapshot);
                 var expected = XElement.Parse(member.PawnTemplateXml);

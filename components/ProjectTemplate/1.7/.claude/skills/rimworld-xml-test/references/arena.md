@@ -37,6 +37,34 @@
 - 参赛队 2—64，id 区分大小写唯一；`pawnKind` 与 `squad` 必须二选一。三种赛制均允许相同 PawnKind 以不同 id、人数或异种配置参赛；参赛 id、配置来源与实际配装用于身份，显示名不参与去重。
 - 直接 pawnKind 可用 `xenotype="Yttakin"` 等，但须 Biotech、人形种族及已加载 XenotypeDef；squad 项不允许另加 xenotype，改其模板 Xenotypes。每队 1—200 人，每场只打两队。
 
+### 三来源混合参赛队
+
+三种擂台都可以在同一个 `Entrant` 下使用 `Members` 混合三类角色。混合参赛队当前固定使用 `mode="count"`，Entrant 不再填写 `count` 或 `budget`，每个 `Member` 自己填写 `count`。
+
+```xml
+<Templates>
+  <PawnTemplate id="xmlGunner">
+    <basePawnKind>Colonist</basePawnKind>
+    <Skills mode="patch"><Set def="Shooting" level="10"/></Skills>
+  </PawnTemplate>
+</Templates>
+<Roster mode="count" count="1"/>
+<Entrants>
+  <Entrant id="mixed" name="三来源混合队">
+    <Members>
+      <Member id="xml" xmlTemplate="xmlGunner" count="1"/>
+      <Member id="library" characterTemplate="角色库记录ID" project="项目路径" count="1"/>
+      <Member id="kind" pawnKind="Wolf_Timber" count="2"/>
+    </Members>
+  </Entrant>
+  <Entrant id="opponent" pawnKind="Rat" count="4"/>
+</Entrants>
+```
+
+`xmlTemplate` 只引用当前 `ArenaSuite/Templates` 中的 XML `PawnTemplate`。`characterTemplate` 读取角色库单角色并冻结路径、清单哈希、UUID、required Mods 和 Character Editor 数据。`pawnKind` 读取已加载的 PawnKind 定义。`Members` 的顺序就是冻结名册顺序，角色库单角色可以用 `count` 重复，角色库完整组仍使用单独的 `characterGroup/project` 完整队伍来源。混合队伍支持淘汰赛、魔王轮战和极限挑战的人数增长，当前不支持按 CP 预算增长。
+
+混合参赛队的每个成员使用自己的 `id` 作为配置身份。准备步骤可用 `group` 选择 Member 的 `id`，步骤内部仍使用 `entrant` 占位符。结果中的 `ResolvedRosters` 和 `GroupCombatUnit` 保留每名成员的来源、角色库哈希和生成快照。
+
 `Scene type="mainMap"` 与群战共享严格地图解析；可通过 preset 引用 Suite 的 ScenePresets，再用本场字段覆盖。尺寸省略且预设未给尺寸时擂台冻结为 100×100，范围 30—250。支持 generatorDef、Environment、Layout、Validation；地图生成及日照限制见 [schema-and-actors.md](schema-and-actors.md#地图与预设)。
 
 ### 地图、AI 与出生阵型
@@ -186,7 +214,7 @@ Presentation 可省略。bracketSeconds 是开战倒计时长度（1—60），s
 
 混编卡存在多个可切换兵种时每 1 个现实秒循环切换，箭头可手动切换并重置 1 秒计时；单构成固定展示。页面时长不足时不会自动延长，可按构成数量配置 `pageSeconds`。
 
-左右数据栏的输出、承伤排名在角色姓名后显示原生综合健康度条；兵种汇总行只有一人时也显示。倒地为橙色，死亡为空条；生命条独立于伤害条，不包含护盾。生命条和每秒轮播均为自动展示行为，无需额外 XML 字段。
+左右数据栏的输出、承伤排名在角色姓名后显示原生综合健康度条；兵种汇总行只有一人时也显示。倒地为橙色，死亡为空条；生命条独立于伤害条，不包含护盾。`Battle healthIndicator` 支持 `injured`、`always`、`disabled`，默认 `injured`。三种擂台都使用相同字段。群战字段与绘制范围以当前宿主版本的群战参考为准。
 
 赛前展示采样实际生成、出生并初始化后的角色，护甲含服装与身体覆盖；属性条按本场参赛者相对归一化并用六档品质色显示，不是绝对平衡评级。混编展示成员组成，不能只用代表 PawnKind 解释整队。仅淘汰赛的最终前五按淘汰阶段、最近胜利评分等稳定排序，冠军优先；沿用参赛者卡片展示 10 秒，少于 5 队时显示实际队数。
 

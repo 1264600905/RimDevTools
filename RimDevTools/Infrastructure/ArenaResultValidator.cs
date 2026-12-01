@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Xml.Linq;
 using LogSyncMod.AutoTest.Scenarios;
 
 namespace RimDevTools;
@@ -63,6 +64,12 @@ public static class ArenaResultValidator
             {
                 var r = t.Rosters.SingleOrDefault(r => r.Id == e.Id);
                 var budget = ArenaChallengeRules.Budget(input, e);
+                if (e.IsMixed)
+                {
+                    var mixedError = ValidateMixedRoster(r, e);
+                    if (mixedError != null) return mixedError;
+                    continue;
+                }
                 if (e.Squad != null)
                 {
                     var squadError = SquadTemplates.ValidateRoster(r!, input.SquadTemplates[e.Squad], budget, e.Count ?? input.Count, ArenaChallengeRules.CostMode(input, e));
@@ -160,6 +167,40 @@ public static class ArenaResultValidator
         if (growth.Target == "count") next = decimal.Ceiling(next);
         if (next <= value) throw new ScenarioConfigurationException("挑战值未严格增长");
         return next <= growth.MaxValue ? next : null;
+    }
+
+    private static string? ValidateMixedRoster(ResolvedCombatRoster? roster, ArenaEntrant entrant)
+    {
+        var expectedCount = entrant.Count ?? 0;
+        if (roster == null || roster.Mode != "count" || roster.RequestedBudget != null || roster.ResolvedCount != expectedCount
+            || roster.Members.Count != expectedCount || roster.UnitCombatPower <= 0 || roster.UnitCombatPower != roster.ActualCombatPower / roster.ResolvedCount
+            || roster.CostMode != (entrant.CostMode ?? "pawnKind")) return "混合参赛队伍身份或 combatPower 快照无效";
+        var index = 0;
+        foreach (var source in entrant.Members)
+        {
+            if (source.CharacterLibraryMembers != null && source.CharacterLibraryMembers.Count > 0)
+            {
+                var frozen = source.CharacterGroup == null
+                    ? CharacterLibraryRosterResolver.RepeatTemplate(source.CharacterLibraryMembers[0], source.Count)
+                    : source.CharacterLibraryMembers;
+                foreach (var expected in frozen)
+                {
+                    var actual = roster.Members[index++];
+                    if (actual.ConfigurationId != source.Id || actual.CharacterRecordUuid != expected.RecordUuid
+                        || actual.CharacterLibraryHash != expected.LibraryHash || actual.CharacterEditorDataHash != expected.CharacterEditorDataHash
+                        || actual.PawnKind != (expected.PawnKindDefName ?? expected.DefName)) return "混合参赛队伍角色库成员快照无效";
+                }
+                continue;
+            }
+            var expectedKind = source.PawnKind ?? XElement.Parse(source.XmlTemplate).Element("basePawnKind")?.Value;
+            for (var count = 0; count < source.Count; count++)
+            {
+                var actual = roster.Members[index++];
+                if (actual.ConfigurationId != source.Id || actual.CharacterRecordId != null || actual.PawnKind != expectedKind
+                    || actual.PawnTemplateXml == null || actual.BaseCombatPower <= 0 || actual.Cost <= 0) return "混合参赛队伍 XML 或 PawnKind 成员快照无效";
+            }
+        }
+        return index == roster.Members.Count ? null : "混合参赛队伍成员数量与来源定义不符";
     }
 
     private static string? ValidateChallengeRoster(ArenaTournamentInput input, ArenaEntrant entrant, ResolvedCombatRoster baseline,

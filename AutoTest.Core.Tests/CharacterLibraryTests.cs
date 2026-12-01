@@ -74,6 +74,11 @@ internal static class CharacterLibraryTests
             var arena = ArenaLoader.Compile(new[] { arenaInput }, new[] { "CharacterLibraryArena" }).Tournaments.Single();
             check(arena.Entrants[0].CharacterLibraryMembers.Single().RecordUuid == first.Uuid && arena.Entrants[0].PawnKind == "Colonist",
                 "arena entrant accepts a frozen character library record as its roster source");
+            var mixedArenaXml = "<ArenaSuite schemaVersion='1' id='mixed-characters'><Templates><PawnTemplate id='xmlGunner'><basePawnKind>Colonist</basePawnKind></PawnTemplate></Templates><Tournament id='main'><testDefName>MixedCharacterArena</testDefName><Scene type='mainMap' sizeX='100' sizeZ='100'/><Roster mode='count' count='1'/><Entrants><Entrant id='mixed'><Members><Member id='xml' xmlTemplate='xmlGunner'/><Member id='library' characterTemplate='" + first.Id + "' project='..'/><Member id='kind' pawnKind='Wolf_Timber' count='2'/></Members></Entrant><Entrant id='native' pawnKind='Rat'/></Entrants><Battle/></Tournament></ArenaSuite>";
+            var mixedArena = ArenaLoader.Compile(new[] { new ScenarioInput { Path = nestedScene, Xml = mixedArenaXml } }, new[] { "MixedCharacterArena" }).Tournaments.Single();
+            check(mixedArena.Entrants[0].IsMixed && mixedArena.Entrants[0].Members.Count == 3 && mixedArena.Entrants[0].Count == 4
+                && mixedArena.Entrants[0].Members[1].CharacterLibraryMembers.Single().RecordUuid == first.Uuid,
+                "arena entrant accepts an XML preset, a character library role and a PawnKind role in one mixed team");
             check(Throws<ScenarioConfigurationException>(() => CharacterLibraryRosterResolver.ResolvePawnGroup(XElement.Parse("<PawnGroup id='bad' template='x' characterGroup='y'/>"), nestedScene)),
                 "character XML rejects ambiguous template and characterGroup sources");
 

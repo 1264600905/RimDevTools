@@ -100,22 +100,61 @@ namespace LogSyncMod.AutoTest.Scenarios
                         MaxValue = CombatRoster.Positive(Required(growth, "maxValue", input.Path)) };
                     foreach (var e in entrants.Elements("Entrant"))
                     {
-                        Check(e, "id pawnKind squad template characterGroup project name count budget xenotype role mode costMode ai", "", input.Path);
+                        Check(e, "id pawnKind squad template characterGroup project name count budget xenotype role mode costMode ai", "Members", input.Path);
                         var entrantMode = ScenarioLoader.A(e, "mode", mode);
                         if (entrantMode != "count" && entrantMode != "combatPower") ScenarioLoader.Fail(e, input.Path, "Entrant mode must be count/combatPower");
                         if (entrantMode == "combatPower" && e.Attribute("count") != null) ScenarioLoader.Fail(e, input.Path, "budget mode forbids entrant count overrides");
                         if (entrantMode == "count" && e.Attribute("budget") != null) ScenarioLoader.Fail(e, input.Path, "count mode forbids entrant budget overrides");
                         if (entrantMode == "combatPower" && e.Attribute("budget") == null && result.Budget == null) ScenarioLoader.Fail(e, input.Path, "combatPower entrant requires a budget");
                         if (e.Attribute("costMode") != null) SquadTemplates.ValidateCostMode(ScenarioLoader.A(e, "costMode"));
+                        var memberBlock = e.Element("Members");
+                        Check(memberBlock, "", "Member", input.Path);
+                        var hasMembers = memberBlock != null;
                         var characterTemplate = ScenarioLoader.A(e, "template");
                         var characterGroup = ScenarioLoader.A(e, "characterGroup");
                         var characterSourceCount = (e.Attribute("pawnKind") != null ? 1 : 0) + (e.Attribute("squad") != null ? 1 : 0) + (characterTemplate != null ? 1 : 0) + (characterGroup != null ? 1 : 0);
-                        if (characterSourceCount != 1) ScenarioLoader.Fail(e, input.Path, "Entrant requires exactly one of pawnKind/squad/template/characterGroup");
+                        if (hasMembers && characterSourceCount != 0) ScenarioLoader.Fail(e, input.Path, "Entrant Members cannot be combined with a direct source attribute");
+                        if (!hasMembers && characterSourceCount != 1) ScenarioLoader.Fail(e, input.Path, "Entrant requires exactly one of pawnKind/squad/template/characterGroup or Members");
+                        if (hasMembers && entrantMode != "count") ScenarioLoader.Fail(e, input.Path, "mixed Entrant Members currently require mode=count");
+                        if (hasMembers && (e.Attribute("count") != null || e.Attribute("budget") != null)) ScenarioLoader.Fail(e, input.Path, "mixed Entrant Members define count on each Member and do not accept entrant count/budget");
                         var squadId = ScenarioLoader.A(e, "squad");
                         if (squadId != null && (!squadTemplates.ContainsKey(squadId) || e.Attribute("xenotype") != null)) ScenarioLoader.Fail(e, input.Path, "unknown squad or conflicting entrant xenotype");
                         var ai = e.Attribute("ai") == null ? null : Required(e, "ai", input.Path);
                         if (ai != null && !new[] { "battle", "seekAndAttack", "assaultThings", "assaultColony", "defendPoint", "lure", "native" }.Contains(ai)) ScenarioLoader.Fail(e, input.Path, "entrant ai must be battle/seekAndAttack/assaultThings/assaultColony/defendPoint/lure/native");
                         var entrant = new ArenaEntrant { Id = Required(e, "id", input.Path), Role = ScenarioLoader.A(e, "role"), Ai = ai, RosterMode = ScenarioLoader.A(e, "mode"), CostMode = ScenarioLoader.A(e, "costMode"), PawnKind = e.Attribute("pawnKind") == null ? null : Required(e, "pawnKind", input.Path), Squad = squadId, CharacterTemplate = characterTemplate, CharacterGroup = characterGroup, CharacterProject = ScenarioLoader.A(e, "project"), Xenotype = e.Attribute("xenotype") == null ? null : Required(e, "xenotype", input.Path), Name = ScenarioLoader.A(e, "name"), Count = e.Attribute("count") == null ? null : Integer(e, "count", 20, 1, CombatRoster.MaxTeamMembers, input.Path), Budget = e.Attribute("budget") == null ? null : CombatRoster.Positive(Required(e, "budget", input.Path)) };
+                        if (hasMembers)
+                        {
+                            foreach (var memberNode in memberBlock.Elements("Member"))
+                            {
+                                Check(memberNode, "id xmlTemplate characterTemplate characterGroup project pawnKind xenotype name count", "", input.Path);
+                                var xmlTemplate = ScenarioLoader.A(memberNode, "xmlTemplate");
+                                var memberCharacterTemplate = ScenarioLoader.A(memberNode, "characterTemplate");
+                                var memberCharacterGroup = ScenarioLoader.A(memberNode, "characterGroup");
+                                var memberPawnKind = ScenarioLoader.A(memberNode, "pawnKind");
+                                var memberSources = (xmlTemplate == null ? 0 : 1) + (memberCharacterTemplate == null ? 0 : 1) + (memberCharacterGroup == null ? 0 : 1) + (memberPawnKind == null ? 0 : 1);
+                                if (memberSources != 1) ScenarioLoader.Fail(memberNode, input.Path, "Member requires exactly one of xmlTemplate/characterTemplate/characterGroup/pawnKind");
+                                var memberId = Required(memberNode, "id", input.Path);
+                                var memberCount = Integer(memberNode, "count", 1, 1, CombatRoster.MaxTeamMembers, input.Path);
+                                var member = new ArenaEntrantMember { Id = memberId, XmlTemplate = xmlTemplate, CharacterTemplate = memberCharacterTemplate, CharacterGroup = memberCharacterGroup, Project = ScenarioLoader.A(memberNode, "project"), PawnKind = memberPawnKind, Xenotype = ScenarioLoader.A(memberNode, "xenotype"), Name = ScenarioLoader.A(memberNode, "name"), Count = memberCount };
+                                if (xmlTemplate != null)
+                                {
+                                    if (root.Element("Templates") == null || !root.Element("Templates").Elements("PawnTemplate").Any(t => ScenarioLoader.A(t, "id") == xmlTemplate)) ScenarioLoader.Fail(memberNode, input.Path, "unknown XML PawnTemplate: " + xmlTemplate);
+                                    var source = new XElement("PawnGroup", new XAttribute("id", memberId), new XAttribute("template", xmlTemplate), new XAttribute("count", memberCount));
+                                    member.XmlTemplate = ScenarioLoader.CompilePawnGroups(root.Element("Templates"), new[] { source }, input.Path).Single().ToString(SaveOptions.DisableFormatting);
+                                }
+                                else if (memberCharacterTemplate != null || memberCharacterGroup != null)
+                                {
+                                    var source = new XElement("PawnGroup", new XAttribute("id", memberId), memberCharacterTemplate == null ? null : new XAttribute("template", memberCharacterTemplate), memberCharacterGroup == null ? null : new XAttribute("characterGroup", memberCharacterGroup), member.Project == null ? null : new XAttribute("project", member.Project));
+                                    member.CharacterLibraryMembers = CharacterLibraryRosterResolver.ResolvePawnGroup(source, input.Path);
+                                    if (memberCharacterGroup != null && memberCount != member.CharacterLibraryMembers.Count) ScenarioLoader.Fail(memberNode, input.Path, "characterGroup Member count must equal the frozen group size");
+                                }
+                                else if (string.IsNullOrWhiteSpace(memberPawnKind)) ScenarioLoader.Fail(memberNode, input.Path, "pawnKind cannot be empty");
+                                entrant.Members.Add(member);
+                            }
+                            if (entrant.Members.Count == 0 || entrant.Members.Select(m => m.Id).Distinct(StringComparer.Ordinal).Count() != entrant.Members.Count) ScenarioLoader.Fail(memberBlock, input.Path, "Members requires unique nonempty ids");
+                            entrant.Count = entrant.Members.Sum(m => m.CharacterLibraryMembers.Count > 0 && m.CharacterGroup != null ? m.CharacterLibraryMembers.Count : m.Count);
+                            if (entrant.Count > CombatRoster.MaxTeamMembers) ScenarioLoader.Fail(memberBlock, input.Path, "mixed entrant exceeds 200 members");
+                        }
                         if (characterTemplate != null || characterGroup != null)
                         {
                             var node = new XElement("PawnGroup", new XAttribute("id", entrant.Id), characterTemplate == null ? null : new XAttribute("template", characterTemplate), characterGroup == null ? null : new XAttribute("characterGroup", characterGroup), entrant.CharacterProject == null ? null : new XAttribute("project", entrant.CharacterProject), entrant.Count.HasValue ? new XAttribute("count", entrant.Count.Value) : null);
@@ -264,7 +303,8 @@ namespace LogSyncMod.AutoTest.Scenarios
                 var selectedId = ScenarioLoader.A(source, "entrant"); var role = ScenarioLoader.A(source, "role"); var group = ScenarioLoader.A(source, "group");
                 var selected = input.Entrants.Where(e => (selectedId == null || e.Id == selectedId) && (role == null || e.Role == role)).ToList();
                 if (selected.Count == 0 || role != null && role != "boss" && role != "challenger") ScenarioLoader.Fail(source, input.Source, "preparation selector matches no entrant/role");
-                if (group != null && !selected.Any(e => e.Squad != null && input.SquadTemplates[e.Squad].PawnGroups.Any(g => ScenarioLoader.A(XElement.Parse(g), "id") == group))) ScenarioLoader.Fail(source, input.Source, "preparation group must name a configured PawnGroup of the selected entrants");
+                if (group != null && !selected.Any(e => e.Squad != null && input.SquadTemplates[e.Squad].PawnGroups.Any(g => ScenarioLoader.A(XElement.Parse(g), "id") == group)
+                    || e.IsMixed && e.Members.Any(m => m.Id == group))) ScenarioLoader.Fail(source, input.Source, "preparation group must name a configured PawnGroup or mixed Member of the selected entrants");
                 var step = new XElement(source);
                 foreach (var scope in new[] { "entrant", "role", "group" }) step.Attribute(scope)?.Remove();
                 if (step.Name == "DebugAction")
@@ -334,7 +374,7 @@ namespace LogSyncMod.AutoTest.Scenarios
             foreach (var a in e.Attributes()) if (!attrs.Split(' ').Contains(a.Name.ToString())) ScenarioLoader.UnknownField(e, path, "attribute", a.Name.ToString(), attrs);
             foreach (var c in e.Elements()) if (!children.Split(' ').Contains(c.Name.ToString())) ScenarioLoader.UnknownField(c, path, "element", c.Name.ToString(), children);
             if (e.Name.Namespace != XNamespace.None || e.Nodes().OfType<XText>().Any(n => !string.IsNullOrWhiteSpace(n.Value) && e.Name != "testDefName")) ScenarioLoader.Fail(e, path, "unknown arena namespace or text");
-            if (e.Name != "ArenaSuite" && e.Name != "Entrants" && e.Name != "Showcase" && e.Name != "Page" && e.Name != "Preparation" && e.Elements().GroupBy(c => c.Name).Any(g => g.Count() > 1)) ScenarioLoader.Fail(e, path, "duplicate arena element");
+            if (e.Name != "ArenaSuite" && e.Name != "Entrants" && e.Name != "Showcase" && e.Name != "Page" && e.Name != "Preparation" && e.Name != "Members" && e.Elements().GroupBy(c => c.Name).Any(g => g.Count() > 1)) ScenarioLoader.Fail(e, path, "duplicate arena element");
         }
         private static int Integer(XElement e, string attr, int fallback, int min, int max, string path)
         { var value = ScenarioLoader.I(e, attr, fallback); if (value < min || value > max) ScenarioLoader.Fail(e, path, attr + " outside " + min + ".." + max); return value; }
