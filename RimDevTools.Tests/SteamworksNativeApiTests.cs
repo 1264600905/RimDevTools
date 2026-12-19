@@ -18,13 +18,18 @@ internal static class SteamworksNativeApiTests
         var path = Path.GetFullPath("steam_api64.dll");
         var exports = new Dictionary<string, Delegate>();
         SteamworksNativeApi Make() => new(name => exports.TryGetValue(name, out var value)
-            ? Marshal.GetFunctionPointerForDelegate(value) : IntPtr.Zero, path);
+            ? Marshal.GetFunctionPointerForDelegate(value) : IntPtr.Zero, path, () => exports.Keys.ToArray());
         void Interfaces(bool modern)
         {
             foreach (var name in modern
-                ? new[] { "SteamUser_v023", "SteamUtils_v010", "SteamUGC_v021", "SteamApps_v009", "SteamFriends_v018" }
+                ? new[] { "SteamUser_v023", "SteamUtils_v011", "SteamUGC_v021", "SteamApps_v009", "SteamFriends_v018" }
                 : new[] { "SteamUser_v021", "SteamUtils_v010", "SteamUGC_v016", "SteamApps_v008", "SteamFriends_v017" })
                 exports["SteamAPI_" + name] = new SteamworksClient.InterfaceCall(() => (IntPtr)1);
+            exports["SteamAPI_ISteamUtils_GetAppID"] = new SteamworksClient.AppIdCall(_ => SteamworksClient.AppId);
+            exports["SteamAPI_ISteamUtils_IsAPICallCompleted"] = new SteamworksClient.CompletedCall(
+                (IntPtr _, ulong _, out bool failed) => { failed = false; return true; });
+            exports["SteamAPI_ISteamUtils_GetAPICallResult"] = new SteamworksClient.ResultCall(
+                (IntPtr _, ulong _, IntPtr _, int _, int _, out bool failed) => { failed = false; return true; });
         }
         Interfaces(true);
         var flatCalls = 0;
@@ -39,10 +44,38 @@ internal static class SteamworksNativeApiTests
         var modern = Make(); modern.SelectInterfaces(); modern.Initialize();
         Check(flatCalls == 1 && legacyCalls == 0 && modern.Diagnostics.NativeInitResult == 0, "InitFlat succeeds on enum zero and is preferred over legacy bool init");
         Check(modern.ModernUgc && modern.Diagnostics.ItemDetailsSize == 9784
+            && modern.Diagnostics.InterfaceExports["Utils"] == "SteamAPI_SteamUtils_v011"
             && modern.Diagnostics.InterfaceExports["Friends"] == "SteamAPI_SteamFriends_v018"
             && modern.Diagnostics.InterfaceExports["Apps"] == "SteamAPI_SteamApps_v009", "current game interfaces selected together with modern UGC layout");
         foreach (var kind in new[] { "User", "Utils", "UGC", "Apps", "Friends" })
             Check(modern.Interface(kind) == (IntPtr)1, kind + " accessor invoked");
+
+        exports["SteamAPI_SteamUtils_v012"] = new SteamworksClient.InterfaceCall(() => (IntPtr)12);
+        exports["SteamAPI_SteamUtils_v099_invalid"] = new SteamworksClient.InterfaceCall(() => (IntPtr)99);
+        exports["SteamAPI_SteamGameServerUtils_v099"] = new SteamworksClient.InterfaceCall(() => (IntPtr)99);
+        var future = Make(); future.SelectInterfaces();
+        Check(future.Diagnostics.InterfaceExports["Utils"] == "SteamAPI_SteamUtils_v012"
+            && future.Interface("Utils") == (IntPtr)12, "future Utils selects the newest exported client accessor");
+        exports.Remove("SteamAPI_SteamUtils_v011");
+        var futureOnly = Make(); futureOnly.SelectInterfaces();
+        Check(futureOnly.Interface("Utils") == (IntPtr)12, "future DLL needs no known Utils accessor");
+        exports.Remove("SteamAPI_ISteamUtils_GetAPICallResult");
+        try { Make().SelectInterfaces(); throw new Exception("expected missing Utils flat function"); }
+        catch (SteamworksNativeException ex)
+        {
+            Check(ex.Code == "STEAMWORKS_API_UNSUPPORTED"
+                && ex.Diagnostics.InterfaceExports["Utils"] == "SteamAPI_SteamUtils_v012"
+                && ex.Diagnostics.MissingExports.Contains("SteamAPI_ISteamUtils_GetAPICallResult"),
+                "future accessor requires all three flat functions before initializing Steam");
+        }
+        exports.Remove("SteamAPI_SteamUtils_v012");
+        try { Make().SelectInterfaces(); throw new Exception("expected missing Utils accessor"); }
+        catch (SteamworksNativeException ex)
+        {
+            Check(ex.Code == "STEAMWORKS_API_UNSUPPORTED" && ex.Message.Contains("SteamUtils")
+                && !ex.Diagnostics.InterfaceExports.ContainsKey("Utils"), "unrelated exports do not satisfy Utils discovery");
+        }
+        Interfaces(true);
 
         var detailsBytes = new byte[9784];
         BitConverter.GetBytes(123UL).CopyTo(detailsBytes, 0);
@@ -90,6 +123,7 @@ internal static class SteamworksNativeApiTests
         exports["SteamAPI_Init"] = new SteamworksClient.NativeBool(() => { legacyCalls++; return true; });
         var legacy = Make(); legacy.SelectInterfaces(); legacy.Initialize();
         Check(legacyCalls == 1 && !legacy.ModernUgc && legacy.Diagnostics.ItemDetailsSize == 9776
+            && legacy.Diagnostics.InterfaceExports["Utils"] == "SteamAPI_SteamUtils_v010"
             && legacy.Diagnostics.InitializationEntryPoint == "SteamAPI_Init", "legacy SDK uses bool initializer and UGC016 layout");
         exports["SteamAPI_ISteamUGC_GetQueryUGCResult"] = new SteamworksClient.ReadQueryBuffer((self, query, index, buffer) =>
         {

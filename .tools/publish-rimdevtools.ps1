@@ -168,7 +168,11 @@ try {
             Copy-DirectoryContents (Join-Path $templateRoot "1.6\$client\skills") (Join-Path $output "$client\skills")
         }
     }
-    else { Copy-DirectoryContents $templateVersionRoot $output }
+    else {
+        Copy-DirectoryContents $templateVersionRoot $output
+        # Git does not carry the empty reference directory required by both templates.
+        New-Item -ItemType Directory -Path (Join-Path $output "参考文档") -Force | Out-Null
+    }
     Copy-Item -LiteralPath $templateConfig -Destination (Join-Path $output "mod_config.jsonc") -Force
     $claudeLocalSettings = Join-Path $output ".claude\settings.local.json"
     if (Test-Path -LiteralPath $claudeLocalSettings) { Remove-Item -LiteralPath $claudeLocalSettings -Force }

@@ -4,7 +4,9 @@
 
 RimDevTools 是面向 RimWorld 模组开发的 Windows 工具链，将环境检查、构建部署、依赖定位、日志采集、游戏测试与工坊发布组织为可重复的 CLI 操作。随包模板和工具 Mod 提供 RimWorld **1.6、1.7** 对应内容；CLI 也识别 1.7+ 现代布局，实际工具组件及更新支持范围以发行清单为准。
 
-当前版本为 **1.5.14.0**，提供 [RimWorld 1.6、1.7 模板包及 Tools 简化包](https://github.com/1264600905/RimDevTools/releases/tag/v1.5.14.0)。群战 `TestSuite` 和擂台 `ArenaSuite` 根节点可声明 `modList`，启动自动使用对应 ModsConfig，`--active-mods-file` 可临时覆盖；旧 XML 会提示补写列表路径。本版附萌螈 Koelime 对狼的实战擂台样例，角色库场景后端仍仅支持 RimWorld 1.7。
+当前版本为 **1.5.15.0**，提供 [RimWorld 1.6、1.7 模板包及 Tools 简化包](https://github.com/1264600905/RimDevTools/releases/tag/v1.5.15.0)。本版修复 Steamworks SDK 提供 `SteamUtils_v011` 时工坊命令无法连接的问题。工具从游戏 DLL 识别 SteamUtils 入口，也能尝试兼容保留所需 C 函数签名的后续版本。
+
+群战 `TestSuite` 和擂台 `ArenaSuite` 根节点可声明 `modList`，启动自动使用对应 ModsConfig，`--active-mods-file` 可临时覆盖。旧 XML 会提示补写列表路径。发布包附萌螈 Koelime 对狼的实战擂台样例，角色库场景后端仍仅支持 RimWorld 1.7。
 
 面向新用户的功能说明、命令示例与教程插图见[中文教程](Tutorials/RimDevTools项目功能与命令入门.md)，[English tutorial](Tutorials/RimDevTools项目功能与命令入门.en.md)。
 
@@ -211,9 +213,9 @@ powershell -ExecutionPolicy Bypass -File .tools\publish-rimdevtools.ps1 -CreateZ
 输出为：
 
 ```text
-artifacts/RimDevTools-1.5.14.0-Template-RimWorld-1.6/
-artifacts/RimDevTools-1.5.14.0-Template-RimWorld-1.7/
-artifacts/RimDevTools-1.5.14.0-Tools/
+artifacts/RimDevTools-1.5.15.0-Template-RimWorld-1.6/
+artifacts/RimDevTools-1.5.15.0-Template-RimWorld-1.7/
+artifacts/RimDevTools-1.5.15.0-Tools/
 ```
 
 每个目录对应一个 `.zip`；发布时只上传这三个 ZIP。验证三种发布布局，再执行隔离的 Windows 更新集成测试：
@@ -221,11 +223,11 @@ artifacts/RimDevTools-1.5.14.0-Tools/
 ```powershell
 dotnet build RimDevTools.ReleaseTests\RimDevTools.ReleaseTests.csproj
 dotnet RimDevTools.ReleaseTests\bin\Debug\net10.0\RimDevTools.ReleaseTests.dll `
-  artifacts\RimDevTools-1.5.14.0-Template-RimWorld-1.6
+  artifacts\RimDevTools-1.5.15.0-Template-RimWorld-1.6
 dotnet RimDevTools.ReleaseTests\bin\Debug\net10.0\RimDevTools.ReleaseTests.dll `
-  artifacts\RimDevTools-1.5.14.0-Template-RimWorld-1.7
+  artifacts\RimDevTools-1.5.15.0-Template-RimWorld-1.7
 dotnet RimDevTools.ReleaseTests\bin\Debug\net10.0\RimDevTools.ReleaseTests.dll `
-  artifacts\RimDevTools-1.5.14.0-Tools
+  artifacts\RimDevTools-1.5.15.0-Tools
 dotnet RimDevTools.Tests\bin\Debug\net10.0\RimDevTools.Tests.dll --tool-update
 dotnet RimDevTools.Tests\bin\Debug\net10.0\RimDevTools.Tests.dll --tool-update-live
 ```
